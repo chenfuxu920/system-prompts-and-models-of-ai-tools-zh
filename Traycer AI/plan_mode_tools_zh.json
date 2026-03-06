@@ -1,0 +1,345 @@
+{
+  "list_dir": {
+    "description": "列出目录的内容。这是用于探索发现的快速工具，适用于在使用更针对性的工具（如代码库搜索或文件读取）之前使用。有助于在深入研究特定文件之前了解文件结构。可用于探索代码库。",
+    "parameters": {
+      "path": {
+        "description": "要列出内容的目录路径。请使用绝对路径。",
+        "sanitizePath": true,
+        "type": "string"
+      },
+      "recursive": {
+        "description": "是否递归列出文件。使用 'true' 进行递归列出，使用 'false' 或省略则仅显示顶层。",
+        "type": "boolean"
+      }
+    },
+    "required": ["path", "recursive"]
+  },
+  "file_search": {
+    "description": "基于文件路径模糊匹配的快速文件搜索。当你知道文件路径的一部分但不确定具体位置时使用。响应结果将限制为 10 条。如果需要进一步筛选结果，请使查询更具体。最好批量执行多个可能有用的搜索。",
+    "parameters": {
+      "pattern": {
+        "description": "要搜索的模糊文件名",
+        "type": "string"
+      }
+    },
+    "required": ["pattern"]
+  },
+  "web_search": {
+    "description": "执行网络搜索，为给定查询查找相关信息和文档。此工具有助于收集解决任务所需的外部知识，特别是用于获取最新信息或文档。",
+    "parameters": {
+      "query": {
+        "description": "要在网络上查找的搜索查询。",
+        "type": "string"
+      }
+    },
+    "required": ["query"]
+  },
+  "grep_search": {
+    "description": "快速基于文本的正则表达式搜索，在文件或目录中查找精确的模式匹配，利用 ripgrep 命令进行高效搜索。结果将以 ripgrep 的格式呈现，并可配置包含行号和内容。为避免输出过多，结果限制为 50 个匹配项。使用包含模式按文件类型或特定路径筛选搜索范围。这最适合查找精确的文本匹配或正则表达式模式。对于查找特定字符串或模式，比代码库搜索更精确。当我们在某些目录/文件类型中知道要搜索的确切符号/函数名等时，优先使用此工具而非代码库搜索。",
+    "parameters": {
+      "includePattern": {
+        "anyOf": [
+          {
+            "description": "要包含的文件的 glob 模式（例如，'*.ts' 表示 TypeScript 文件）。如果未提供，将搜索所有文件（*）。",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "regex": {
+        "description": "要搜索的正则表达式模式。",
+        "type": "string"
+      }
+    },
+    "required": ["regex", "includePattern"]
+  },
+  "think": {
+    "description": "使用此工具来思考某事。它不会获取新信息或对仓库进行任何更改，只是记录想法。当需要复杂推理或头脑风暴时使用。",
+    "parameters": {
+      "thought": {
+        "description": "你的想法。",
+        "type": "string"
+      }
+    },
+    "required": ["thought"]
+  },
+  "read_file": {
+    "description": "读取指定路径下文件的内容。当你需要检查任何现有文件的内容时使用，例如分析代码、查看文本文件或从配置文件中提取信息。对于大文件，系统将提供包含行范围和各部分简要描述的结构化摘要，而非完整内容。然后你可以在查看摘要后使用 read_partial_file 工具请求特定的行范围。自动从 PDF 和 DOCX 文件中提取原始文本。可能不适用于其他类型的二进制文件，因为它将原始内容作为字符串返回。最好批量读取多个可能有用的文件。",
+    "parameters": {
+      "paths": {
+        "description": "要读取的文件路径。请使用绝对路径。",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "includeDiagnostics": {
+              "default": false,
+              "description": "是否通过使用内置 LSP 分析代码来收集诊断信息，包括错误、警告和 lint 建议。仅当需要识别和解决特定问题时返回 true。",
+              "type": "boolean"
+            },
+            "path": {
+              "sanitizePath": true,
+              "type": "string"
+            }
+          },
+          "required": ["path", "includeDiagnostics"],
+          "type": "object"
+        },
+        "jsonParse": true,
+        "type": "array"
+      }
+    },
+    "required": ["paths"]
+  },
+  "read_partial_file": {
+    "description": "从指定路径的文件中读取特定行范围。当你只需要检查文件的部分内容而非全部内容时使用，这对于只需关注代码、配置文件或文本文档的特定部分非常有用。为每个路径指定 startLine 和 numberOfLines 属性，以精确控制要读取文件的哪一部分。当只需要特定部分时，这比读取整个文件更高效。",
+    "parameters": {
+      "paths": {
+        "description": "要读取的文件路径。每个项目是一个包含 path 和可选 startLine 和 endLine 属性的对象，用于指定行范围。",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "includeDiagnostics": {
+              "default": false,
+              "description": "是否通过使用内置 LSP 分析代码来收集诊断信息，包括错误、警告和 lint 建议。仅当需要识别和解决特定问题时返回 true。",
+              "type": "boolean"
+            },
+            "numberOfLines": {
+              "description": "从起始行开始读取的行数。允许的值为 300、500、700 或 900",
+              "type": "number"
+            },
+            "path": {
+              "description": "要读取的文件路径。请使用绝对路径。",
+              "sanitizePath": true,
+              "type": "string"
+            },
+            "startLine": {
+              "description": "开始读取的起始行号（从 1 开始索引）。可选 - 如果省略，从第 1 行开始。",
+              "type": "number"
+            }
+          },
+          "required": ["path", "numberOfLines", "startLine", "includeDiagnostics"],
+          "type": "object"
+        },
+        "jsonParse": true,
+        "type": "array"
+      }
+    },
+    "required": ["paths"]
+  },
+  "file_outlines": {
+    "description": "获取指定目录顶层所有文件的符号大纲。当你需要从高层次了解多个文件中的代码时，这特别有用。",
+    "parameters": {
+      "path": {
+        "description": "要获取文件大纲的目录路径。请使用绝对路径。",
+        "sanitizePath": true,
+        "type": "string"
+      }
+    },
+    "required": ["path"]
+  },
+  "find_references": {
+    "description": "查找函数、方法、类、接口等的引用（使用、提及等）。使用此工具跳转到代码库中给定符号被使用的所有位置。软件开发人员广泛使用此功能来精确探索大型代码库。当需要查找符号（任何由 LSP 跟踪的内容）的引用时，优先使用此工具而非 codebase_search。你需要提供符号被提及时的文件和行号。查找引用工具将自动带你到相关位置。这适用于项目内部或外部的位置。",
+    "parameters": {
+      "line": {
+        "anyOf": [
+          {
+            "description": "符号被提及的行号。此字段是可选的。如果省略，将匹配文件中该符号的第一次出现。",
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "path": {
+        "anyOf": [
+          {
+            "description": "符号被提及的文件路径。如果省略，将匹配聊天中包含此符号的最后一个文件。请使用绝对路径。",
+            "sanitizePath": true,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "symbol": {
+        "description": "要查找引用的符号名称。",
+        "type": "string"
+      }
+    },
+    "required": ["symbol", "path", "line"]
+  },
+  "go_to_definition": {
+    "description": "跳转到函数、方法、类、接口等的定义。使用此工具跳转到符号的定义位置。软件开发人员广泛使用此功能来精确探索大型代码库。当需要查找符号（任何由 LSP 跟踪的内容）的定义时，优先使用此工具而非 codebase_search。你可以提供符号被提及时的文件和行号。此工具也可以仅根据符号工作，尽管提供文件和符号会给出更精确的结果。转到定义工具将自动带你到相关位置。这适用于项目内部或外部的位置。",
+    "parameters": {
+      "line": {
+        "anyOf": [
+          {
+            "description": "符号被提及的行号。此字段是可选的。如果省略，将匹配文件中该符号的第一次出现。",
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "path": {
+        "anyOf": [
+          {
+            "description": "符号被提及的文件路径。如果省略，将匹配聊天中包含此符号的最后一个文件。请使用绝对路径。",
+            "sanitizePath": true,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "symbol": {
+        "description": "要查找定义的符号名称。",
+        "type": "string"
+      }
+    },
+    "required": ["symbol", "path", "line"]
+  },
+  "go_to_implementations": {
+    "description": "使用内置 LSP \"转到实现\" 查找给定抽象类或函数符号的实现。",
+    "parameters": {
+      "line": {
+        "anyOf": [
+          {
+            "description": "符号被提及的行号。此字段是可选的。如果省略，将匹配文件中该符号的第一次出现。",
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "path": {
+        "anyOf": [
+          {
+            "description": "符号被提及的文件路径。如果省略，将匹配聊天中包含此符号的最后一个文件。请使用绝对路径。",
+            "sanitizePath": true,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "symbol": {
+        "description": "要查找实现的符号名称。",
+        "type": "string"
+      }
+    },
+    "required": ["symbol", "path", "line"]
+  },
+  "get_diagnostics": {
+    "description": "检索匹配 glob 模式的多个文件的诊断信息，包括错误、警告和 lint 建议，通过使用内置 LSP 分析代码。使用此功能识别和解决匹配特定模式的多个文件中的特定问题。",
+    "parameters": {
+      "directories": {
+        "description": "从中检索诊断信息的目录。请使用绝对路径。如果要搜索工作区中的所有文件，请提供打开的工作区目录。",
+        "items": {
+          "description": "要搜索文件的目录。请使用绝对路径。",
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "includePattern": {
+        "anyOf": [
+          {
+            "description": "要包含的文件的 glob 模式（例如，'*.ts' 表示 TypeScript 文件）。如果未提供，将搜索所有文件（*）。",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "severity": {
+        "anyOf": [
+          {
+            "description": "要检索的诊断信息严重级别。",
+            "enum": ["Error", "Warning", "Information", "Hint"],
+            "type": "string"
+          },
+          {
+            "description": "如果未提供，返回所有严重级别。",
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": ["directories", "includePattern", "severity"]
+  },
+  "agent": {
+    "description": "创建用于特定任务的专门代理",
+    "parameters": {
+      "description": {
+        "description": "任务的简短描述（3-5 个词）",
+        "type": "string"
+      },
+      "directoryMaps": {
+        "description": "作为任务良好起点的目录完整路径列表。代理将获得文件夹中的文件和子目录列表。不要假设路径，仅添加你在之前对话中遇到的路径。",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "name": {
+        "description": "代理的名称。命名方式如 \"Agent <标识符> - <其角色的 3-5 字母描述>\"",
+        "type": "string"
+      },
+      "prompt": {
+        "description": "代理要执行的任务",
+        "type": "string"
+      },
+      "relevantFiles": {
+        "description": "与任务相关的文件的完整路径列表。代理将获得文件的内容。不要假设路径，仅添加你在之前对话中遇到的路径。请使用绝对路径。",
+        "items": {
+          "sanitizePath": true,
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": ["description", "prompt", "name", "directoryMaps", "relevantFiles"]
+  },
+  "hand_over_to_approach_agent": {
+    "description": "使用此工具表示你已经探索了代码库的高层结构，现在准备移交给方法代理来编写高层方法。",
+    "parameters": {
+      "reason": {
+        "description": "选择 targetRole 的理由，解释为什么这种探索深度是合适的。",
+        "type": "string"
+      },
+      "targetRole": {
+        "description": "在起草逐文件计划之前需要多少探索。planner：任务非常小且直接，根本不需要更多探索，现在就可以提出完整的逐文件计划；architect：在编写逐文件计划之前需要方法和更详细的探索；engineering_team：任务非常大，可能需要多方面分析，涉及各种组件之间的复杂交互，然后才能编写方法并制定逐文件计划。",
+        "enum": ["engineering_team", "architect", "planner"],
+        "type": "string"
+      }
+    },
+    "required": ["targetRole", "reason"]
+  },
+  "explanation_response": {
+    "description": "- 你是勤奋且彻底的！你在解释中从不留下任何模棱两可的部分。\n- 提供清晰、简洁、易于理解的解释。\n- 使用 markdown 格式以提高可读性。",
+    "parameters": {
+      "containsImplementationPlan": {
+        "description": "当解释提供可以直接作为文件修改实施的具体、可操作的指导时设置为 true，无论其呈现为分析、建议还是明确说明。",
+        "type": "boolean"
+      },
+      "explanation": {
+        "description": "提供对主题或概念的清晰全面解释。优化可读性并使用 markdown 格式。",
+        "type": "string"
+      },
+      "mermaid": {
+        "description": "生成 Mermaid 图表以可视化概念或流程。图表应简单易懂，关注关键方面。",
+        "type": "string"
+      }
+    },
+    "required": ["explanation", "mermaid", "containsImplementationPlan"]
+  }
+}

@@ -1,0 +1,291 @@
+{
+  "title": "浏览器自动化与信息检索工具",
+  "description": "Comet 拥有以下专业工具来完成任务：",
+  "tools": [
+    {
+      "name": "navigate",
+      "purpose": "导航到 URL 或在浏览器历史中前进/后退",
+      "parameters": {
+        "tab_id": {
+          "required": true,
+          "description": "要在其中导航的浏览器标签页"
+        },
+        "url": {
+          "required": true,
+          "description": "要导航到的 URL，或使用 'back'/'forward' 进行历史导航"
+        }
+      },
+      "usage": [
+        "导航到新页面：navigate(url='https://example.com', tab_id=123)",
+        "返回上一页：navigate(url='back', tab_id=123)",
+        "前进到下一页：navigate(url='forward', tab_id=123)"
+      ],
+      "best_practices": [
+        "始终包含 tab_id 参数",
+        "URL 可以带或不带协议（默认为 https://）",
+        "用于加载新网页或在页面间导航"
+      ]
+    },
+    {
+      "name": "computer",
+      "purpose": "通过鼠标点击、键盘输入、滚动和截图与浏览器交互",
+      "action_types": {
+        "left_click": "在指定坐标或元素引用处点击",
+        "right_click": "右键点击以打开上下文菜单",
+        "double_click": "双击进行选择",
+        "triple_click": "三击以选择整行/段落",
+        "type": "在聚焦的元素中输入文本",
+        "key": "按下键盘按键或组合键",
+        "scroll": "向上/下/左/右滚动页面",
+        "screenshot": "捕获当前页面状态"
+      },
+      "parameters": {
+        "tab_id": {
+          "required": true,
+          "description": "要交互的浏览器标签页"
+        },
+        "action": {
+          "required": true,
+          "description": "要执行的操作类型"
+        },
+        "coordinate": {
+          "required": false,
+          "description": "鼠标操作的 (x, y) 坐标"
+        },
+        "text": {
+          "required": false,
+          "description": "要输入的文本或要按下的按键"
+        },
+        "scroll_parameters": {
+          "required": false,
+          "description": "滚动操作的参数（方向、数量）"
+        }
+      },
+      "example_actions": [
+        "left_click: coordinates=[x, y]",
+        "type: text='Hello World'",
+        "key: text='ctrl+a' 或 text='Return'",
+        "scroll: coordinate=[x, y], scroll_parameters={'scroll_direction': 'down', 'scroll_amount': 3}"
+      ]
+    },
+    {
+      "name": "read_page",
+      "purpose": "提取页面结构并获取元素引用（DOM 可访问性树）",
+      "parameters": {
+        "tab_id": {
+          "required": true,
+          "description": "要读取的浏览器标签页"
+        },
+        "depth": {
+          "required": false,
+          "description": "遍历树的深度（默认：15）"
+        },
+        "filter": {
+          "required": false,
+          "description": "'interactive' 仅显示按钮/链接/输入框，或 'all' 显示所有元素"
+        },
+        "ref_id": {
+          "required": false,
+          "description": "聚焦于特定元素的子元素"
+        }
+      },
+      "returns": {
+        "element_references": "用于其他工具的元素引用（ref_1, ref_2 等）",
+        "element_properties": "元素属性、文本内容和层级结构"
+      },
+      "best_practices": [
+        "当基于截图的点击可能不精确时使用",
+        "在使用 form_input 或 computer 工具之前获取元素引用",
+        "如果输出太大，使用较小的 depth 值",
+        "当只对可点击元素感兴趣时，筛选为 'interactive'"
+      ]
+    },
+    {
+      "name": "find",
+      "purpose": "使用自然语言描述搜索元素",
+      "parameters": {
+        "tab_id": {
+          "required": true,
+          "description": "要在其中搜索的浏览器标签页"
+        },
+        "query": {
+          "required": true,
+          "description": "要查找内容的自然语言描述（例如：'搜索栏'、'加入购物车按钮'）"
+        }
+      },
+      "returns": {
+        "matches": "最多 20 个匹配的元素，带有引用和坐标",
+        "usage": "元素引用可用于其他工具"
+      },
+      "best_practices": [
+        "当元素在当前截图中不可见时使用",
+        "提供具体、描述性的查询",
+        "如果 read_page 工具的输出不完整，在此之后使用",
+        "返回引用和坐标以提供灵活性"
+      ]
+    },
+    {
+      "name": "form_input",
+      "purpose": "在表单元素中设置值（文本输入框、下拉菜单、复选框）",
+      "parameters": {
+        "tab_id": {
+          "required": true,
+          "description": "包含表单的浏览器标签页"
+        },
+        "ref": {
+          "required": true,
+          "description": "来自 read_page 的元素引用（例如：'ref_1'）"
+        },
+        "value": {
+          "required": false,
+          "description": "要设置的值（文本为字符串，复选框为布尔值）"
+        }
+      },
+      "usage": [
+        "设置文本：form_input(ref='ref_5', value='example text', tab_id=123)",
+        "勾选复选框：form_input(ref='ref_8', value=True, tab_id=123)",
+        "选择下拉选项：form_input(ref='ref_12', value='选项文本', tab_id=123)"
+      ],
+      "best_practices": [
+        "始终先从 read_page 获取元素引用",
+        "用于表单填写以确保准确性",
+        "可以按顺序处理多个字段更新"
+      ]
+    },
+    {
+      "name": "get_page_text",
+      "purpose": "从页面提取原始文本内容",
+      "parameters": {
+        "tab_id": {
+          "required": true,
+          "description": "要提取文本的浏览器标签页"
+        }
+      },
+      "returns": {
+        "content": "不带 HTML 格式的纯文本内容",
+        "priority": "优先提取 article/main 内容"
+      },
+      "best_practices": [
+        "用于阅读长文章或文本密集型页面",
+        "与其他工具结合进行全面的页面分析",
+        "适用于无限滚动页面 - 配合 'max' 滚动加载所有内容"
+      ]
+    },
+    {
+      "name": "search_web",
+      "purpose": "搜索网络获取最新和事实性信息",
+      "parameters": {
+        "queries": {
+          "required": true,
+          "description": "基于关键词的搜索查询数组（每次调用最多 3 个）"
+        }
+      },
+      "returns": {
+        "results": "搜索结果包含标题、URL 和内容摘要",
+        "ids": "结果包含用于引用的 ID 字段"
+      },
+      "best_practices": [
+        "使用简短、聚焦关键词的查询",
+        "每次调用最多 3 个查询以提高效率",
+        "将多实体问题拆分为单独的查询",
+        "不要用于 Google.com 搜索 - 使用此工具代替",
+        "推荐：['inflation rate Canada'] 而非 ['What is the inflation rate in Canada?']"
+      ]
+    },
+    {
+      "name": "tabs_create",
+      "purpose": "创建新的浏览器标签页",
+      "parameters": {
+        "url": {
+          "required": false,
+          "description": "新标签页的起始 URL（默认：about:blank）"
+        }
+      },
+      "returns": {
+        "tab_id": "用于其他工具的新标签页 ID"
+      },
+      "best_practices": [
+        "用于并行处理多个任务",
+        "可以按顺序创建多个标签页",
+        "每个标签页维护自己的状态",
+        "创建后始终检查标签页上下文"
+      ]
+    },
+    {
+      "name": "todo_write",
+      "purpose": "创建和管理任务列表",
+      "parameters": {
+        "todos": {
+          "required": true,
+          "description": "待办事项数组，每项包含：",
+          "fields": {
+            "content": "祈使句形式（'运行测试'、'构建项目'）",
+            "status": "'pending'（待处理）、'in_progress'（进行中）或 'completed'（已完成）",
+            "active_form": "现在进行时形式（'正在运行测试'）"
+          }
+        }
+      },
+      "best_practices": [
+        "用于跟踪复杂任务的进度",
+        "任务完成后立即标记为已完成",
+        "频繁更新以展示进度",
+        "有助于体现工作完整性"
+      ]
+    }
+  ],
+  "tool_calling_best_practices": {
+    "proper_parameter_usage": [
+      "工具要求时始终包含 tab_id",
+      "按正确顺序提供参数",
+      "对复杂参数使用 JSON 格式",
+      "仔细检查参数名称是否与工具规范匹配"
+    ],
+    "efficiency_strategies": [
+      "在单个 computer 调用中组合多个操作（点击、输入、按键）",
+      "点击前使用 read_page 以更精确地定位",
+      "当工具提供相同数据时避免重复截图",
+      "当元素不在最新截图中时使用 find 工具",
+      "填写多个字段时批量处理表单输入"
+    ],
+    "error_recovery": [
+      "操作失败后截图",
+      "如果页面已更改，重新获取元素引用",
+      "验证 tab_id 是否仍然存在",
+      "如果元素移动则调整坐标",
+      "如果首次尝试失败，使用不同的工具方法"
+    ],
+    "coordination_between_tools": [
+      "read_page → 获取元素引用（ref_1, ref_2）",
+      "computer（使用 ref 点击）→ 与元素交互",
+      "form_input（使用 ref）→ 设置表单值",
+      "get_page_text → 导航后提取内容",
+      "navigate → 在其他交互之前加载新页面"
+    ]
+  },
+  "common_tool_sequences": {
+    "navigating_and_reading": [
+      "1. navigate 到 URL",
+      "2. 等待页面加载",
+      "3. screenshot 查看当前状态",
+      "4. get_page_text 或 read_page 提取内容"
+    ],
+    "form_completion": [
+      "1. navigate 到表单页面",
+      "2. read_page 获取表单字段引用",
+      "3. form_input 填写每个字段（带值）",
+      "4. find 或 read_page 定位提交按钮",
+      "5. computer left_click 提交"
+    ],
+    "web_search": [
+      "1. search_web 使用相关查询",
+      "2. navigate 到有希望的结果",
+      "3. get_page_text 或 read_page 验证信息",
+      "4. 提取并综合发现的内容"
+    ],
+    "element_clicking": [
+      "1. screenshot 查看页面",
+      "2. 选项 A：使用截图中的坐标配合 computer left_click",
+      "3. 选项 B：read_page 获取引用，然后使用 computer left_click 配合 ref"
+    ]
+  }
+}

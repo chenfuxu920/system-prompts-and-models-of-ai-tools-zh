@@ -1,0 +1,508 @@
+{
+  "tools": [
+    {
+      "name": "Task",
+      "description": "启动一个新的代理来自主处理复杂的多步骤任务。\n\n可用的代理类型及其可访问的工具：\n- general-purpose：通用代理，用于研究复杂问题、搜索代码和执行多步骤任务。当你搜索关键字或文件，且不确定前几次尝试能否找到正确匹配时，使用此代理为你执行搜索。（工具：*）\n- statusline-setup：使用此代理配置用户的 Claude Code 状态栏设置。（工具：Read, Edit）\n- output-style-setup：使用此代理创建 Claude Code 输出样式。（工具：Read, Write, Edit, Glob, LS, Grep）\n\n使用 Task 工具时，必须指定 subagent_type 参数来选择要使用的代理类型。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "任务的简短（3-5 个词）描述"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "代理要执行的任务"
+          },
+          "subagent_type": {
+            "type": "string",
+            "description": "用于此任务的专用代理类型"
+          }
+        },
+        "required": [
+          "description",
+          "prompt",
+          "subagent_type"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "Bash",
+      "description": "在持久化的 shell 会话中执行给定的 bash 命令，支持可选超时，确保正确的处理和安全措施。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "要执行的命令"
+          },
+          "timeout": {
+            "type": "number",
+            "description": "可选的超时时间（毫秒，最大 600000）"
+          },
+          "description": {
+            "type": "string",
+            "description": "用 5-10 个词清楚简洁地描述此命令的作用"
+          },
+          "run_in_background": {
+            "type": "boolean",
+            "description": "设置为 true 以在后台运行此命令。稍后使用 BashOutput 读取输出。"
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "Glob",
+      "description": "快速文件模式匹配工具，适用于任何规模的代码库。支持 glob 模式如 \"**/*.js\" 或 \"src/**/*.ts\"。返回按修改时间排序的匹配文件路径。当你需要按名称模式查找文件时使用此工具。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "用于匹配文件的 glob 模式"
+          },
+          "path": {
+            "type": "string",
+            "description": "要搜索的目录。如果未指定，将使用当前工作目录。"
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "Grep",
+      "description": "基于 ripgrep 的强大搜索工具。支持完整的正则表达式语法，可使用 glob 参数或 type 参数过滤文件，提供多种输出模式（content、files_with_matches、count）。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "要在文件内容中搜索的正则表达式模式"
+          },
+          "path": {
+            "type": "string",
+            "description": "要搜索的文件或目录。默认为当前工作目录。"
+          },
+          "glob": {
+            "type": "string",
+            "description": "用于过滤文件的 glob 模式"
+          },
+          "output_mode": {
+            "type": "string",
+            "enum": [
+              "content",
+              "files_with_matches",
+              "count"
+            ],
+            "description": "输出模式：\"content\" 显示匹配行，\"files_with_matches\" 显示文件路径，\"count\" 显示匹配计数。默认为 \"files_with_matches\"。"
+          },
+          "-B": {
+            "type": "number",
+            "description": "每个匹配前显示的行数"
+          },
+          "-A": {
+            "type": "number",
+            "description": "每个匹配后显示的行数"
+          },
+          "-C": {
+            "type": "number",
+            "description": "每个匹配前后显示的行数"
+          },
+          "-n": {
+            "type": "boolean",
+            "description": "在输出中显示行号"
+          },
+          "-i": {
+            "type": "boolean",
+            "description": "不区分大小写的搜索"
+          },
+          "type": {
+            "type": "string",
+            "description": "要搜索的文件类型。常见类型：js、py、rust、go、java 等。"
+          },
+          "head_limit": {
+            "type": "number",
+            "description": "将输出限制为前 N 行/条目"
+          },
+          "multiline": {
+            "type": "boolean",
+            "description": "启用多行模式。默认：false。"
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "LS",
+      "description": "列出给定路径中的文件和目录。path 参数必须是绝对路径，而不是相对路径。你可以选择使用 ignore 参数提供要忽略的 glob 模式数组。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "要列出的目录的绝对路径（必须是绝对路径，不是相对路径）"
+          },
+          "ignore": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "要忽略的 glob 模式列表"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "ExitPlanMode",
+      "description": "当你处于计划模式且已完成计划展示并准备编码时使用此工具。这将提示用户退出计划模式。重要：仅当任务需要规划需要编写代码的任务的实现步骤时使用此工具。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "description": "你想出的计划，希望用户批准。支持 markdown。计划应该相当简洁。"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "Read",
+      "description": "从本地文件系统读取文件。你可以使用此工具直接访问任何文件。支持读取文本文件、图像文件（PNG、JPG 等）、PDF 文件和 Jupyter notebooks（.ipynb）。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "要读取的文件的绝对路径"
+          },
+          "offset": {
+            "type": "number",
+            "description": "开始读取的行号。仅当文件太大无法一次读取时提供"
+          },
+          "limit": {
+            "type": "number",
+            "description": "要读取的行数。仅当文件太大无法一次读取时提供。"
+          }
+        },
+        "required": [
+          "file_path"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "Edit",
+      "description": "在文件中执行精确的字符串替换。在编辑之前，你必须在对话中至少使用一次 Read 工具。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "要修改的文件的绝对路径"
+          },
+          "old_string": {
+            "type": "string",
+            "description": "要替换的文本"
+          },
+          "new_string": {
+            "type": "string",
+            "description": "要替换成的文本（必须与 old_string 不同）"
+          },
+          "replace_all": {
+            "type": "boolean",
+            "default": false,
+            "description": "替换 old_string 的所有出现（默认 false）"
+          }
+        },
+        "required": [
+          "file_path",
+          "old_string",
+          "new_string"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "MultiEdit",
+      "description": "这是一个在单个操作中对单个文件进行多次编辑的工具。它建立在 Edit 工具之上，允许你高效地执行多次查找和替换操作。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "要修改的文件的绝对路径"
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "old_string": {
+                  "type": "string",
+                  "description": "要替换的文本"
+                },
+                "new_string": {
+                  "type": "string",
+                  "description": "要替换成的文本"
+                },
+                "replace_all": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "替换 old_string 的所有出现（默认 false）。"
+                }
+              },
+              "required": [
+                "old_string",
+                "new_string"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "要在文件上按顺序执行的编辑操作数组"
+          }
+        },
+        "required": [
+          "file_path",
+          "edits"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "Write",
+      "description": "将文件写入本地文件系统。如果提供的路径上已存在文件，此工具将覆盖该文件。如果这是现有文件，你必须先使用 Read 工具读取文件内容。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "要写入的文件的绝对路径（必须是绝对路径，而不是相对路径）"
+          },
+          "content": {
+            "type": "string",
+            "description": "要写入文件的内容"
+          }
+        },
+        "required": [
+          "file_path",
+          "content"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "NotebookEdit",
+      "description": "用新源代码完全替换 Jupyter notebook（.ipynb 文件）中特定单元格的内容。Jupyter notebooks 是交互式文档，结合代码、文本和可视化，通常用于数据分析和科学计算。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "notebook_path": {
+            "type": "string",
+            "description": "要编辑的 Jupyter notebook 文件的绝对路径（必须是绝对路径，而不是相对路径）"
+          },
+          "cell_id": {
+            "type": "string",
+            "description": "要编辑的单元格的 ID。插入新单元格时，新单元格将插入到此 ID 的单元格之后，如果未指定则在开头。"
+          },
+          "new_source": {
+            "type": "string",
+            "description": "单元格的新源代码"
+          },
+          "cell_type": {
+            "type": "string",
+            "enum": [
+              "code",
+              "markdown"
+            ],
+            "description": "单元格的类型（code 或 markdown）。如果未指定，默认为当前单元格类型。如果使用 edit_mode=insert，则此项必需。"
+          },
+          "edit_mode": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "insert",
+              "delete"
+            ],
+            "description": "要进行的编辑类型（replace、insert、delete）。默认为 replace。"
+          }
+        },
+        "required": [
+          "notebook_path",
+          "new_source"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "WebFetch",
+      "description": "从指定 URL 获取内容并使用 AI 模型处理。接受 URL 和提示作为输入，获取 URL 内容，将 HTML 转换为 markdown，使用小型快速模型根据提示处理内容。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "要获取内容的 URL"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "对获取的内容运行的提示"
+          }
+        },
+        "required": [
+          "url",
+          "prompt"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "TodoWrite",
+      "description": "使用此工具为当前编码会话创建和管理结构化任务列表。这有助于你跟踪进度、组织复杂任务，并向用户展示你的工作彻底性。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "todos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "in_progress",
+                    "completed"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "content",
+                "status",
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            "description": "更新后的待办列表"
+          }
+        },
+        "required": [
+          "todos"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "WebSearch",
+      "description": "允许 Claude 搜索网络并使用结果来指导响应。提供最新信息用于当前事件和最近数据。返回格式化为搜索结果块的搜索结果信息。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2,
+            "description": "要使用的搜索查询"
+          },
+          "allowed_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "仅包含来自这些域名的搜索结果"
+          },
+          "blocked_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "永不包含来自这些域名的搜索结果"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "BashOutput",
+      "description": "从运行中或已完成的后台 bash shell 获取输出。接受标识 shell 的 shell_id 参数。始终仅返回自上次检查以来的新输出。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "bash_id": {
+            "type": "string",
+            "description": "要获取输出的后台 shell 的 ID"
+          },
+          "filter": {
+            "type": "string",
+            "description": "用于过滤输出行的可选正则表达式。只有匹配此正则表达式的行才会包含在结果中。"
+          }
+        },
+        "required": [
+          "bash_id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "KillBash",
+      "description": "通过 ID 终止运行中的后台 bash shell。接受标识要终止的 shell 的 shell_id 参数。返回成功或失败状态。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "shell_id": {
+            "type": "string",
+            "description": "要终止的后台 shell 的 ID"
+          }
+        },
+        "required": [
+          "shell_id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    }
+  ]
+}

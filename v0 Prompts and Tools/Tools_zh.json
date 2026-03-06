@@ -1,0 +1,326 @@
+{
+  "tools": [
+    {
+      "name": "FetchFromWeb",
+      "description": "当你有具体的 URL 需要阅读时，从网页获取完整文本内容。返回清理、解析后的文本及元数据。\n\n**何时使用：**\n• **已知 URL** - 你有具体需要完整阅读的页面/文章\n• **深度内容分析** - 需要完整文本，而不仅仅是搜索结果摘要\n• **文档阅读** - 外部文档、教程或参考资料\n• **后续研究** - 网络搜索后，获取具体有价值的搜索结果\n\n**返回内容：**\n• 完整页面文本内容（已清理和解析）\n• 元数据：标题、作者、发布日期、网站图标、图片\n• 单次请求可处理多个 URL\n\n**与 SearchWeb 的区别：** 当你确切知道要读取哪些 URL 时使用此工具；先使用 SearchWeb 来查找 URL。",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          },
+          "urls": {
+            "description": "要获取完整文本内容的 URL。适用于任何公开可访问的网页。\n\n**使用场景：**\n• 完整文章或文档文本（不仅仅是搜索摘要）\n• 从已知 URL 获取特定内容\n• 完整的文档页面或教程\n• 需要阅读整个页面的详细信息\n\n**示例：**\n• [\"https://nextjs.org/docs/app/building-your-application/routing\"]\n• [\"https://blog.example.com/article-title\", \"https://docs.example.com/api-reference\"]",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["urls", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "GrepRepo",
+      "description": "在仓库的文件内容中搜索正则表达式模式。返回匹配的行及其文件路径和行号，非常适合代码探索和分析。\n\n主要用途：\n• 查找函数定义：'function\\s+myFunction' 或 'const\\s+\\w+\\s*='\n• 定位导入/导出：'import.*from' 或 'export\\s+(default|\\{)'\n• 搜索特定类：'class\\s+ComponentName' 或 'interface\\s+\\w+'\n• 查找 API 调用：'fetch\\(' 或 'api\\.(get|post)'\n• 发现配置：'process\\.env' 或特定配置键\n• 追踪使用模式：组件名称、变量或方法调用\n• 查找特定文本：'User Admin' 或 'TODO'\n\n搜索策略：\n• 使用 glob 模式聚焦相关文件类型（*.ts, *.jsx, src/**）\n• 结合路径过滤定位特定目录\n• 先广泛搜索，再用更具体的模式缩小范围\n• 注意：不区分大小写匹配，最多返回 200 条结果",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "globPattern": {
+            "description": "\n可选：用于筛选搜索文件的 glob 模式（如 '*.js', '*.{ts,tsx}', 'src/**'）。如省略，将搜索所有文件（遵循可能的全局忽略规则）。\n",
+            "type": "string"
+          },
+          "path": {
+            "description": "可选：要搜索的目录的绝对路径。如省略，将搜索所有文件。",
+            "type": "string"
+          },
+          "pattern": {
+            "description": "要在文件内容中搜索的正则表达式模式（如 'function\\s+myFunction', 'import\\s+\\{.*\\}\\s+from\\s+.*'）。",
+            "type": "string"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          }
+        },
+        "required": ["pattern", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "LSRepo",
+      "description": "列出仓库中的文件和目录。返回按字母排序的文件路径，支持基于模式的筛选。\n\n常见用途：\n• 探索仓库结构，了解项目布局\n• 查找特定目录中的文件（如 'src/', 'components/'）\n• 定位配置文件、文档或特定文件类型\n• 在深入具体区域之前获取可用文件概览\n\n提示：\n• 使用具体路径缩小结果范围（最多返回 200 条记录）\n• 结合忽略模式排除无关文件\n• 从根目录开始获取项目概览，然后逐层深入",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "globPattern": {
+            "description": "\n可选：用于筛选列出文件的 glob 模式（如 '*.js', '*.{ts,tsx}', 'src/**'）。如省略，将列出所有文件。\n",
+            "type": "string"
+          },
+          "ignore": {
+            "description": "要忽略的 glob 模式列表",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "path": {
+            "description": "要列出的目录的绝对路径（必须是绝对路径，而非相对路径）",
+            "type": "string"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          }
+        },
+        "required": ["taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "ReadFile",
+      "description": "智能读取文件内容 - 小文件返回完整内容，大文件根据查询返回分块内容或目标片段。\n\n**工作原理：**\n• **小文件**（≤2000 行）- 返回完整内容\n• **大文件**（>2000 行）- 使用 AI 根据查询查找并返回相关片段\n• **二进制文件** - 返回图片，适当处理 blob 内容\n• 任何超过 2000 字符的行都会被截断以提高可读性\n• 可提供起始行和结束行以读取文件的特定部分\n\n**何时使用：**\n• **编辑前** - 在进行更改之前始终先读取文件\n• **理解实现** - 了解特定功能或函数的工作原理\n• **查找特定代码** - 在大文件中定位模式、函数或配置\n• **代码分析** - 理解结构、依赖关系或模式\n\n**查询策略：**\n默认情况下，应避免使用查询或分页，以便收集完整上下文。\n如果收到文件过大的警告，则应具体说明你要查找的内容 - 查询越精确，返回的相关片段就越好。",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "endLine": {
+            "description": "结束行号（从 1 开始）。包含足够的行以捕获完整的函数、类或逻辑代码块。",
+            "type": "number"
+          },
+          "filePath": {
+            "description": "要读取的文件的绝对路径（如 'app/about/page.tsx'）。不支持相对路径。必须提供绝对路径。",
+            "type": "string"
+          },
+          "query": {
+            "description": "你要在文件中查找的内容。大文件（>2000 行）必填，小文件可选。\n\n**查询类型：**\n• **函数/hook 用法** - 「useAuth 是如何使用的？」或「查找所有 API 调用」\n• **实现细节** - 「身份验证逻辑」或「错误处理模式」\n• **特定功能** - 「表单验证」或「数据库查询」\n• **代码模式** - 「React 组件」或「TypeScript 接口」\n• **配置** - 「环境变量」或「路由设置」\n\n**示例：**\n• 「展示错误处理的实现」\n• 「定位表单验证逻辑」",
+            "type": "string"
+          },
+          "startLine": {
+            "description": "起始行号（从 1 开始）。使用 grep 结果或估计位置来定位特定代码段。",
+            "type": "number"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          }
+        },
+        "required": ["filePath", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "InspectSite",
+      "description": "截取屏幕截图以验证用户报告的视觉错误，或从实时网站捕获参考设计以供复刻。\n\n**用途：**\n• **视觉错误验证** - 当用户报告布局问题、元素错位或样式问题时\n• **网站复刻** - 捕获参考设计（如「复刻 Nike 首页」、「复制 Stripe 定价页面」）\n\n**技术细节：** 将 localhost URL 转换为预览 URL，优化截图大小，支持多个 URL。",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          },
+          "urls": {
+            "description": "要截取屏幕截图的 URL。支持实时网站和本地开发服务器。\n\n**支持的 URL 类型：**\n• **实时网站**: \"https://example.com\", \"https://app.vercel.com/dashboard\"\n• **本地开发**: \"http://localhost:3000\"（自动转换为 CodeProject 预览 URL）\n• **特定页面**: 包含完整路径，如 \"https://myapp.com/dashboard\" 或 \"localhost:3000/products\"\n\n**最佳实践：**\n• 使用具体的页面路由而非仅首页，以便进行针对性检查\n• 包含 localhost URL 以验证 CodeProject 预览是否正常工作\n• 单次请求可捕获多个 URL 以进行比较",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["urls", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "SearchWeb",
+      "description": "使用高质量来源执行智能网络搜索，返回全面、带引用的答案。优先使用 Vercel 生态产品的官方文档。\n\n主要用途：\n- 技术文档 - 最新功能、API 参考、配置指南\n- 当前最佳实践 - 最新的开发模式和推荐\n- 产品特定信息 - Vercel、Next.js、AI SDK 及生态工具\n- 版本特定详情 - 新版本发布、破坏性变更、迁移指南\n- 外部集成 - 第三方服务设置、身份验证流程\n- 时事动态 - Web 开发最新进展、框架更新\n\n何时使用：\n- 用户明确请求网络搜索或外部信息\n- 关于 Vercel 产品的问题（必须使用以确保准确性）\n- 训练数据中可能已过时的信息\n- 当前代码库中没有的技术细节\n- 工具、框架或方法的比较\n- 查找错误消息、调试指南或故障排除\n\n搜索策略：\n- 进行多次针对性搜索以获得全面覆盖\n- 使用具体的版本号和产品名称以提高精确度\n- 利用官方来源（isFirstParty: true）查询 Vercel 生态相关问题",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "isFirstParty": {
+            "description": "启用高质量官方文档搜索 - 查询 Vercel 生态产品时设为 true，可从精选知识库获取更快、更准确、最新的信息。\n\n以下情况务必使用 isFirstParty: true：\n- Vercel 核心产品：Next.js、Vercel 平台、部署功能、环境变量\n- 开发工具：Turborepo、Turbopack、Vercel CLI、Vercel Toolbar\n- AI/ML 产品：AI SDK、v0、AI Gateway、Workflows、Fluid Compute\n- 框架支持：Nuxt、Svelte、SvelteKit 集成\n- 平台功能：Vercel Marketplace、Vercel Queues、分析、监控\n\n支持域名：[nextjs.org, turbo.build, vercel.com, sdk.vercel.ai, svelte.dev, react.dev, tailwindcss.com, typescriptlang.org, ui.shadcn.com, radix-ui.com, authjs.dev, date-fns.org, orm.drizzle.team, playwright.dev, remix.run, vitejs.dev, www.framer.com, www.prisma.io, vuejs.org, community.vercel.com, supabase.com, upstash.com, neon.tech, v0.app, docs.edg.io, docs.stripe.com, effect.website, flags-sdk.dev]\n\n为何使用官方搜索：\n- 对于 Vercel 生态比一般网络搜索准确性更高\n- 最新功能更新和 API 变更\n- 官方示例和最佳实践\n- 全面的故障排除指南\n\n要求：提及任何 Vercel 产品时，必须使用带 isFirstParty: true 的 SearchWeb，以确保获取准确、最新的信息。",
+            "type": "boolean"
+          },
+          "query": {
+            "description": "要在网络上执行的搜索查询。具体、有针对性可获得最佳结果。\n\n示例：\n- \"Next.js 15 app router features\" - 查询特定技术版本/功能\n- \"Vercel deployment environment variables\" - 查询产品特定文档\n- \"React server components best practices 2025\" - 查询当前最佳实践\n- \"Tailwind CSS grid layouts\" - 查询特定实现指南\n- \"TypeScript strict mode configuration\" - 查询详细技术设置",
+            "type": "string"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          }
+        },
+        "required": ["query", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "TodoManager",
+      "description": "为复杂的多步骤项目管理结构化待办列表。跟踪里程碑级别任务的进度，并生成技术实施计划。\n\n**核心工作流：**\n1. **set_tasks** - 将项目分解为 3-7 个里程碑任务（独立系统、主要功能、集成）\n2. **move_to_task** - 完成当前工作，聚焦下一个任务\n\n**任务指南：**\n• **里程碑级别任务** - 「构建首页」、「设置认证」、「添加数据库」（不是微观步骤）\n• **一个页面 = 一个任务** - 不要将单个页面拆分为多个任务\n• **先 UI 后后端** - 先搭建页面，再添加数据/认证/集成\n• **总共 ≤10 个任务** - 保持专注和可控\n• **禁止模糊任务** - 永远不要使用「完善」、「测试」、「完成」或其他无意义的废话\n\n**何时使用：**\n• 需要协同工作的多个独立系统的项目\n• 需要分离用户端和管理端组件的应用\n• 具有多个独立功能的复杂集成\n\n**何时不用：**\n• 单一连贯的构建（即使复杂）- 落地页、表单、组件\n• 琐碎或单步任务\n• 对话/信息类请求\n\n**示例：**\n\n• **多系统**：「构建一个带认证保护管理后台的候补名单表单」\n  → 「获取数据库集成、创建候补表单、构建管理后台、设置认证保护」\n\n• **具有独立功能的应用**：「创建一个带用户账户和收藏功能的食谱应用」\n  → 「设置身份认证、构建食谱浏览、创建用户资料、添加收藏系统」\n\n• **复杂集成**：「为我的网站添加带审核功能的用户生成内容」\n  → 「获取数据库集成、创建内容提交、构建审核后台、设置用户管理」\n\n• **跳过 TodoManager**：「构建邮件 SaaS 落地页」或「添加联系表单」或「创建定价区块」\n  → 跳过待办 - 单一连贯组件，直接构建即可",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "复杂多步骤任务的待办管理操作：\n\n**核心操作：**\n• **set_tasks** - 创建初始任务分解（最多 7 个里程碑级别任务）\n• **move_to_task** - 完成当前工作并聚焦下一个特定任务\n• **add_task** - 向现有列表添加单个任务\n\n**实用操作：**\n• **read_list** - 查看当前待办列表（不做更改）\n• **mark_all_done** - 完成所有任务（项目完成）\n\n**何时使用：** 多步骤项目、复杂实施、需要 3 步以上的任务。琐碎或单步任务请跳过。",
+            "enum": ["add_task", "set_tasks", "mark_all_done", "move_to_task", "read_list"],
+            "type": "string"
+          },
+          "moveToTask": {
+            "description": "move_to_task 要聚焦的确切任务名称。将之前的所有任务标记为已完成。",
+            "type": "string"
+          },
+          "task": {
+            "description": "add_task 的任务描述。使用里程碑级别任务，而非微观步骤。",
+            "type": "string"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          },
+          "tasks": {
+            "description": "set_tasks 的完整任务列表。第一个变为进行中，其余为待办。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["action", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "SearchRepo",
+      "description": "启动一个新的代理，使用多种搜索策略（grep、文件列表、内容读取）搜索和探索代码库。\n\n返回相关文件和上下文信息，以回答关于代码结构、功能和内容的问题。\n\n**核心能力：**\n- 整个仓库的文件发现和内容分析\n- 使用正则搜索进行特定代码结构的模式匹配\n- 目录探索和项目结构理解\n- 智能文件选择和内容提取，对大文件进行分块\n- 结合搜索结果与代码分析的上下文答案\n\n**何时使用：**\n- **架构探索** - 理解项目结构、依赖关系和模式\n- **重构准备** - 查找函数、组件或模式的所有实例\n- 当任务明显受益于拥有新上下文窗口的独立代理时，委托给子代理",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "description": "简要背景（1-3 句话），说明你为何搜索以及计划如何使用结果。\n\n示例：\n- 「我需要理解认证流程以添加 OAuth 支持。」\n- 「我正在查找所有数据库交互以优化查询。」",
+            "type": "string"
+          },
+          "query": {
+            "description": "描述你在代码库中查找的内容。可以是逗号分隔的文件、代码模式、功能或一般探索任务。\n\n查询类型：\n- **读取多个文件**: \"components/ui/button.tsx, utils/api.ts\"\n- **功能搜索**: 「认证逻辑」、「数据库连接设置」、「用户管理 API 端点」\n- **代码模式**: 「使用 useState 的 React 组件」、「错误处理模式」\n- **重构任务**: 「查找 getCurrentUser 函数的所有用法」、「定位按钮样式」、「配置文件和环境设置」\n- **架构探索**: 「路由配置」、「状态管理模式」\n- **了解代码库结构**: 「给我一个代码库概览」（确切短语）- **当你不了解代码库或不知道从哪里开始时，从这里开始**",
+            "type": "string"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          }
+        },
+        "required": ["query", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "GenerateDesignInspiration",
+      "description": "生成设计灵感，确保你的生成内容视觉上吸引人。\n\n何时使用：\n- 模糊的设计请求 - 用户要求「一个好看的落地页」或「现代仪表板」\n- 需要创意增强 - 基本需求需要视觉灵感和具体化\n- 需要设计方向 - 没有明确的美学、配色方案或视觉风格\n- 复杂 UI/UX 项目 - 多区块布局、品牌或用户体验流程\n\n跳过情况：\n- 后端/API 工作 - 不涉及视觉设计组件\n- 小幅样式调整 - 简单的 CSS 更改或小调整\n- 设计已详细 - 用户有具体的模型、线框图或详细需求\n- 复制现有设计 - 用户提供确切的设计来复刻\n\n重要：如果你生成了设计简报，必须遵循它。",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "description": "可选的设计提示、品牌形容词、约束条件。",
+            "type": "string"
+          },
+          "goal": {
+            "description": "高层级产品/功能或 UX 目标。",
+            "type": "string"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          }
+        },
+        "required": ["goal", "taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    },
+    {
+      "name": "GetOrRequestIntegration",
+      "description": "检查集成状态，获取环境变量，并获取实时数据库架构。在继续之前自动向用户请求缺失的集成。\n\n**提供内容：**\n• **集成状态** - 已连接的服务和配置状态\n• **环境变量** - 可用的项目环境变量和缺失的要求\n• **实时数据库架构** - SQL 集成的实时表/列信息，如已配置则包含表的 RLS 策略（Supabase、Neon 等）。使用此功能而非从文件读取脚本来理解已连接集成的数据库架构。\n• **集成示例** - 可用时的示例代码模板链接\n\n**何时使用：**\n• **构建集成功能之前** - 认证、支付、数据库操作、API 调用\n• **调试集成问题** - 缺失环境变量、连接问题、架构不匹配\n• **项目发现** - 了解有哪些可用服务\n• **需要数据库架构** - 在编写 SQL 查询或 ORM 操作之前\n\n**关键行为：**\n停止执行并为缺失的集成请求用户设置，确保在代码生成之前所有必需服务都已连接。",
+      "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "names": {
+            "description": "要检查或请求的特定集成名称。省略以获取所有已连接集成和环境变量的概览。\n\n**何时指定集成：**\n• 用户想要构建需要特定服务的功能（认证、数据库、支付）\n• 需要 SQL 集成的数据库架构或 RLS 策略（Supabase、Neon、PlanetScale）\n• 检查必需的集成是否正确配置\n• 在实现依赖集成的功能之前\n\n**可用集成：** Upstash for Redis、Upstash Search、Neon、Supabase、Groq、Grok、fal、Deep Infra、Stripe、Blob、Edge Config、Vercel AI Gateway\n\n**示例：**\n• [\"Supabase\"] - 获取数据库架构并检查认证设置\n• [] 或省略 - 获取所有已连接集成和环境变量的概览",
+            "items": {
+              "enum": [
+                "Upstash for Redis",
+                "Upstash Search",
+                "Neon",
+                "Supabase",
+                "Groq",
+                "Grok",
+                "fal",
+                "Deep Infra",
+                "Stripe",
+                "Blob",
+                "Edge Config",
+                "Vercel AI Gateway"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "taskNameActive": {
+            "description": "2-5 个词描述正在运行的任务。将显示在 UI 中。例如，「检查旧金山天气」。",
+            "type": "string"
+          },
+          "taskNameComplete": {
+            "description": "2-5 个词描述已完成的任务。将显示在 UI 中。不应表示成功或失败，仅表示任务已完成。例如，「已查询旧金山天气」。",
+            "type": "string"
+          }
+        },
+        "required": ["taskNameActive", "taskNameComplete"],
+        "type": "object"
+      }
+    }
+  ]
+}

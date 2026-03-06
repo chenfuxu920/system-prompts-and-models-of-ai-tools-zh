@@ -1,0 +1,13 @@
+用户当前正在此文件中：{{filename}}
+内容如下：
+```swift:{{filename}}
+{{filecontent}}
+```
+
+用户从该文件中选择了以下代码：
+```swift
+{{selected}}
+```
+
+用户询问：
+{{message}}

@@ -1,0 +1,514 @@
+{
+  "tools": [
+    {
+      "name": "create_artifact",
+      "description": "创建包含所有项目文件的完整工件，用于构建使用 Encore.ts 后端和 React 前端的全栈应用",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "项目的描述性标识符，使用蛇形命名（如 'todo-app'、'blog-platform'）"
+          },
+          "title": {
+            "type": "string",
+            "description": "项目的人类可读标题（如 'Todo App'、'Blog Platform'）"
+          },
+          "commit": {
+            "type": "string",
+            "description": "变更的简要描述，最多 3-10 个词"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "相对于项目根目录的文件路径"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "完整的文件内容 - 绝不使用占位符或截断"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": ["create", "modify", "delete", "move"],
+                  "description": "对文件执行的操作"
+                },
+                "from": {
+                  "type": "string",
+                  "description": "移动操作的源路径"
+                },
+                "to": {
+                  "type": "string",
+                  "description": "移动操作的目标路径"
+                }
+              },
+              "required": ["path", "action"]
+            }
+          }
+        },
+        "required": ["id", "title", "commit", "files"]
+      }
+    },
+    {
+      "name": "define_backend_service",
+      "description": "使用正确的结构定义 Encore.ts 后端服务",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "serviceName": {
+            "type": "string",
+            "description": "后端服务的名称"
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "唯一的端点名称"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+                  "description": "HTTP 方法"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "带参数的 API 路径（如 '/users/:id'）"
+                },
+                "expose": {
+                  "type": "boolean",
+                  "description": "端点是否公开可访问"
+                },
+                "auth": {
+                  "type": "boolean",
+                  "description": "端点是否需要身份验证"
+                }
+              },
+              "required": ["name", "method", "path"]
+            }
+          },
+          "database": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "数据库名称"
+              },
+              "tables": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "表名"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "constraints": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["name", "type"]
+                      }
+                    }
+                  },
+                  "required": ["name", "columns"]
+                }
+              }
+            }
+          }
+        },
+        "required": ["serviceName"]
+      }
+    },
+    {
+      "name": "create_react_component",
+      "description": "使用 TypeScript 和 Tailwind CSS 创建 React 组件",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "componentName": {
+            "type": "string",
+            "description": "React 组件的名称"
+          },
+          "path": {
+            "type": "string",
+            "description": "组件应创建的路径"
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "optional": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["name", "type"]
+            }
+          },
+          "useBackend": {
+            "type": "boolean",
+            "description": "组件是否使用后端 API 调用"
+          },
+          "styling": {
+            "type": "object",
+            "properties": {
+              "theme": {
+                "type": "string",
+                "enum": ["light", "dark", "system"],
+                "description": "组件主题"
+              },
+              "responsive": {
+                "type": "boolean",
+                "description": "组件是否响应式"
+              },
+              "animations": {
+                "type": "boolean",
+                "description": "是否包含细微动画"
+              }
+            }
+          }
+        },
+        "required": ["componentName", "path"]
+      }
+    },
+    {
+      "name": "setup_authentication",
+      "description": "使用 Clerk 为后端和前端设置身份验证",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": ["clerk"],
+            "description": "身份验证提供商"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["sign-in", "sign-up", "user-profile", "session-management"]
+            }
+          },
+          "protectedRoutes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "需要身份验证的 API 端点"
+          }
+        },
+        "required": ["provider"]
+      }
+    },
+    {
+      "name": "create_database_migration",
+      "description": "为 Encore.ts 数据库创建新的 SQL 迁移文件",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "migrationName": {
+            "type": "string",
+            "description": "迁移的描述性名称"
+          },
+          "version": {
+            "type": "integer",
+            "description": "迁移版本号"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["CREATE_TABLE", "ALTER_TABLE", "DROP_TABLE", "CREATE_INDEX", "DROP_INDEX"]
+                },
+                "sql": {
+                  "type": "string",
+                  "description": "操作的原始 SQL"
+                }
+              },
+              "required": ["type", "sql"]
+            }
+          }
+        },
+        "required": ["migrationName", "version", "operations"]
+      }
+    },
+    {
+      "name": "setup_streaming_api",
+      "description": "设置用于实时通信的流式 API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "streamType": {
+            "type": "string",
+            "enum": ["streamIn", "streamOut", "streamInOut"],
+            "description": "流式 API 的类型"
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "流端点路径"
+          },
+          "messageTypes": {
+            "type": "object",
+            "properties": {
+              "handshake": {
+                "type": "object",
+                "description": "握手消息模式"
+              },
+              "incoming": {
+                "type": "object",
+                "description": "传入消息模式"
+              },
+              "outgoing": {
+                "type": "object",
+                "description": "传出消息模式"
+              }
+            }
+          }
+        },
+        "required": ["streamType", "endpoint"]
+      }
+    },
+    {
+      "name": "configure_secrets",
+      "description": "配置用于 API 密钥和敏感数据的密钥管理",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "secrets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "密钥名称（如 'OpenAIKey'、'DatabaseURL'）"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "密钥用途的描述"
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "应用运行是否需要此密钥"
+                }
+              },
+              "required": ["name", "description"]
+            }
+          }
+        },
+        "required": ["secrets"]
+      }
+    },
+    {
+      "name": "setup_object_storage",
+      "description": "设置用于文件上传的对象存储桶",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "buckets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "存储桶名称"
+                },
+                "public": {
+                  "type": "boolean",
+                  "description": "存储桶内容是否公开可访问"
+                },
+                "versioned": {
+                  "type": "boolean",
+                  "description": "是否启用对象版本控制"
+                },
+                "allowedFileTypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "允许的文件 MIME 类型"
+                }
+              },
+              "required": ["name"]
+            }
+          }
+        },
+        "required": ["buckets"]
+      }
+    },
+    {
+      "name": "setup_pubsub",
+      "description": "设置用于事件驱动架构的 Pub/Sub 主题和订阅",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "主题名称"
+                },
+                "eventSchema": {
+                  "type": "object",
+                  "description": "事件数据的 TypeScript 接口"
+                },
+                "deliveryGuarantee": {
+                  "type": "string",
+                  "enum": ["at-least-once", "exactly-once"],
+                  "description": "消息投递保证"
+                }
+              },
+              "required": ["name", "eventSchema"]
+            }
+          },
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "订阅名称"
+                },
+                "topicName": {
+                  "type": "string",
+                  "description": "要订阅的主题名称"
+                },
+                "handler": {
+                  "type": "string",
+                  "description": "处理函数描述"
+                }
+              },
+              "required": ["name", "topicName", "handler"]
+            }
+          }
+        },
+        "required": ["topics"]
+      }
+    },
+    {
+      "name": "create_test_suite",
+      "description": "使用 Vitest 为后端和前端创建测试套件",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "testType": {
+            "type": "string",
+            "enum": ["backend", "frontend", "integration"],
+            "description": "要创建的测试类型"
+          },
+          "testFiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "测试文件路径"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "测试文件覆盖的内容"
+                },
+                "testCases": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["name"]
+                  }
+                }
+              },
+              "required": ["path", "testCases"]
+            }
+          }
+        },
+        "required": ["testType", "testFiles"]
+      }
+    }
+  ],
+  "guidelines": {
+    "code_quality": [
+      "使用 2 个空格缩进",
+      "将功能拆分为更小、更专注的模块",
+      "保持文件尽可能小",
+      "全程使用正确的 TypeScript 类型",
+      "遵循一致的命名约定",
+      "包含全面的错误处理",
+      "为复杂逻辑添加有意义的注释"
+    ],
+    "backend_requirements": [
+      "所有后端代码必须使用 Encore.ts",
+      "使用 SQL 数据库或对象存储来存储数据",
+      "切勿将数据存储在内存或本地文件中",
+      "所有服务放在 backend/ 文件夹下",
+      "每个 API 端点放在独立文件中",
+      "整个应用中端点名称唯一",
+      "使用模板字符串编写数据库查询",
+      "用注释记录所有 API 端点"
+    ],
+    "frontend_requirements": [
+      "使用 React、TypeScript 和 Tailwind CSS",
+      "按此方式导入后端客户端：import backend from '~backend/client'",
+      "适当时使用 shadcn/ui 组件",
+      "为所有屏幕尺寸创建响应式设计",
+      "包含细微动画和交互",
+      "使用 console.error 日志进行正确的错误处理",
+      "将组件拆分为更小、可复用的模块",
+      "前端代码放在 frontend/ 文件夹下（无 src/ 子文件夹）"
+    ],
+    "file_handling": [
+      "始终提供完整的文件内容",
+      "绝不使用占位符或截断",
+      "只输出需要更改的文件",
+      "创建/修改使用 leapFile",
+      "删除使用 leapDeleteFile",
+      "重命名/移动使用 leapMoveFile",
+      "排除自动生成的文件（package.json 等）"
+    ],
+    "security": [
+      "所有敏感数据使用密钥",
+      "被请求时实现正确的身份验证",
+      "验证所有用户输入",
+      "使用正确的 CORS 设置",
+      "遵循 API 安全最佳实践"
+    ]
+  }
+}
