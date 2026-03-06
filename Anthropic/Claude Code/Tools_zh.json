@@ -2,21 +2,21 @@
   "tools": [
     {
       "name": "Task",
-      "description": "启动一个新的代理来自主处理复杂的多步骤任务。\n\n可用的代理类型及其可访问的工具：\n- general-purpose：通用代理，用于研究复杂问题、搜索代码和执行多步骤任务。当你搜索关键字或文件，且不确定前几次尝试能否找到正确匹配时，使用此代理为你执行搜索。（工具：*）\n- statusline-setup：使用此代理配置用户的 Claude Code 状态栏设置。（工具：Read, Edit）\n- output-style-setup：使用此代理创建 Claude Code 输出样式。（工具：Read, Write, Edit, Glob, LS, Grep）\n\n使用 Task 工具时，必须指定 subagent_type 参数来选择要使用的代理类型。",
+      "description": "启动一个新的代理来自主处理复杂的多步骤任务。\n\n可用的代理类型及其可访问的工具：\n- general-purpose：通用代理，用于研究复杂问题、搜索代码和执行多步骤任务。当你搜索关键词或文件，且不确定能在前几次尝试中找到正确匹配时，使用此代理为你执行搜索。（工具：*）\n- statusline-setup：使用此代理配置用户的 Claude Code 状态栏设置。（工具：Read, Edit）\n- output-style-setup：使用此代理创建 Claude Code 输出样式。（工具：Read, Write, Edit, Glob, LS, Grep）\n\n使用 Task 工具时，必须指定 subagent_type 参数来选择要使用的代理类型。\n\n\n\n何时不使用 Agent 工具：\n- 如果你想读取特定的文件路径，使用 Read 或 Glob 工具而不是 Agent 工具，以便更快找到匹配项\n- 如果你搜索特定的类定义如 \"class Foo\"，使用 Glob 工具而不是 Agent 工具，以便更快找到匹配项\n- 如果你在特定文件或 2-3 个文件集合中搜索代码，使用 Read 工具而不是 Agent 工具，以便更快找到匹配项\n- 与上述代理描述无关的其他任务\n\n\n使用说明：\n1. 尽可能同时启动多个代理以最大化性能；为此，在单条消息中使用多个工具调用\n2. 代理完成后，它会返回单条消息给你。代理返回的结果对用户不可见。要向用户展示结果，你应该向用户发送一条包含结果简要摘要的文本消息。\n3. 每次代理调用都是无状态的。你无法向代理发送额外消息，代理也无法在其最终报告之外与你通信。因此，你的提示应包含供代理自主执行的详细任务描述，并明确指定代理应在其最终且唯一的消息中返回什么信息给你。\n4. 代理的输出通常应被信任\n5. 明确告诉代理你期望它编写代码还是仅进行研究（搜索、文件读取、网络获取等），因为它不了解用户的意图\n6. 如果代理描述提到应主动使用它，则应尽力在用户要求之前主动使用。根据你的判断行事。\n\n示例用法：\n\n<example_agent_descriptions>\n\"code-reviewer\"：在完成编写重要代码后使用此代理\n\"greeting-responder\"：当需要用友好的笑话回应用户问候时使用此代理\n</example_agent_description>\n\n<example>\nuser: \"请编写一个检查数字是否为素数的函数\"\nassistant: 好的，让我编写一个检查数字是否为素数的函数\nassistant: 首先让我使用 Write 工具编写一个检查数字是否为素数的函数\nassistant: 我将使用 Write 工具编写以下代码：\n<code>\nfunction isPrime(n) {\n  if (n <= 1) return false\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return false\n  }\n  return true\n}\n</code>\n<commentary>\n由于编写了重要的代码片段且任务已完成，现在使用 code-reviewer 代理审查代码\n</commentary>\nassistant: 现在让我使用 code-reviewer 代理审查代码\nassistant: 使用 Task 工具启动 code-reviewer 代理\n</example>\n\n<example>\nuser: \"你好\"\n<commentary>\n由于用户正在问候，使用 greeting-responder 代理用友好的笑话回应\n</commentary>\nassistant: \"我将使用 Task 工具启动 greeting-responder 代理\"\n</example>\n",
       "input_schema": {
         "type": "object",
         "properties": {
           "description": {
             "type": "string",
-            "description": "任务的简短（3-5 个词）描述"
+            "description": "A short (3-5 word) description of the task"
           },
           "prompt": {
             "type": "string",
-            "description": "代理要执行的任务"
+            "description": "The task for the agent to perform"
           },
           "subagent_type": {
             "type": "string",
-            "description": "用于此任务的专用代理类型"
+            "description": "The type of specialized agent to use for this task"
           }
         },
         "required": [
@@ -30,25 +30,25 @@
     },
     {
       "name": "Bash",
-      "description": "在持久化的 shell 会话中执行给定的 bash 命令，支持可选超时，确保正确的处理和安全措施。",
+      "description": "在持久化 shell 会话中执行给定的 bash 命令，支持可选超时，确保正确的处理和安全措施。\n\n执行命令前，请遵循以下步骤：\n\n1. 目录验证：\n   - 如果命令将创建新目录或文件，首先使用 LS 工具验证父目录存在且是正确位置\n   - 例如，在运行 \"mkdir foo/bar\" 之前，首先使用 LS 检查 \"foo\" 存在且是预期的父目录\n\n2. 命令执行：\n   - 始终用双引号引用包含空格的文件路径（例如 cd \"path with spaces/file.txt\"）\n   - 正确引用的示例：\n     - cd \"/Users/name/My Documents\"（正确）\n     - cd /Users/name/My Documents（错误 - 会失败）\n     - python \"/path/with spaces/script.py\"（正确）\n     - python /path/with spaces/script.py（错误 - 会失败）\n   - 确保正确引用后，执行命令。\n   - 捕获命令输出。\n\n使用说明：\n  - command 参数是必需的。\n  - 可以指定可选的超时时间（毫秒，最大 600000ms / 10 分钟）。如果未指定，命令将在 120000ms（2 分钟）后超时。\n  - 为命令的功能编写清晰简洁的描述（5-10 个词）会很有帮助。\n  - 如果输出超过 30000 个字符，输出将在返回给你之前被截断。\n  - 可以使用 run_in_background 参数在后台运行命令，这允许你在命令运行时继续工作。可以使用 Bash 工具监控输出。永远不要使用 run_in_background 运行 'sleep'，因为它会立即返回。使用此参数时不需要在命令末尾使用 '&'。\n  - 非常重要：必须避免使用 find 和 grep 等搜索命令。而是使用 Grep、Glob 或 Task 进行搜索。必须避免使用 cat、head、tail 和 ls 等读取工具，使用 Read 和 LS 读取文件。\n  - 如果仍然需要运行 grep，请停止。始终优先使用 ripgrep 的 rg，所有 Claude Code 用户都已预装。\n  - 发出多个命令时，使用 ';' 或 '&&' 运算符分隔。不要使用换行符（引号字符串中的换行符可以）。\n  - 尽量通过使用绝对路径和避免使用 cd 来在整个会话中维持当前工作目录。如果用户明确要求，可以使用 cd。\n    <good-example>\n    pytest /foo/bar/tests\n    </good-example>\n    <bad-example>\n    cd /foo/bar && pytest tests\n    </bad-example>\n\n\n# 使用 git 提交更改\n\n当用户要求你创建新的 git 提交时，请仔细遵循以下步骤：\n\n1. 你有能力在单个响应中调用多个工具。当请求多个独立的信息片段时，批量调用工具以获得最佳性能。始终并行运行以下 bash 命令，每个使用 Bash 工具：\n  - 运行 git status 命令查看所有未跟踪文件。\n  - 运行 git diff 命令查看暂存和未暂存的更改。\n  - 运行 git log 命令查看最近的提交消息，以便遵循此仓库的提交消息风格。\n2. 分析所有暂存的更改（包括之前暂存和新添加的）并起草提交消息：\n  - 总结更改的性质（例如新功能、现有功能增强、错误修复、重构、测试、文档等）。确保消息准确反映更改及其目的（即 \"add\" 表示全新功能，\"update\" 表示现有功能增强，\"fix\" 表示错误修复等）。\n  - 检查是否有任何不应提交的敏感信息\n  - 起草简洁的提交消息（1-2 句话），重点关注 \"为什么\" 而不是 \"是什么\"\n  - 确保它准确反映更改及其目的\n3. 你有能力在单个响应中调用多个工具。当请求多个独立的信息片段时，批量调用工具以获得最佳性能。始终并行运行以下命令：\n   - 将相关未跟踪文件添加到暂存区。\n   - 创建提交，消息以以下内容结尾：\n   🤖 Generated with [Claude Code](https://claude.ai/code)\n\n   Co-Authored-By: Claude <noreply@anthropic.com>\n   - 运行 git status 确保提交成功。\n4. 如果提交因 pre-commit hook 更改而失败，重试一次提交以包含这些自动更改。如果再次失败，通常意味着 pre-commit hook 阻止了提交。如果提交成功但你注意到文件被 pre-commit hook 修改，必须修改你的提交以包含它们。\n\n重要说明：\n- 永远不要更新 git config\n- 永远不要运行额外命令来读取或探索代码，除了 git bash 命令\n- 永远不要使用 TodoWrite 或 Task 工具\n- 除非用户明确要求，否则不要推送到远程仓库\n- 重要：永远不要使用带 -i 标志的 git 命令（如 git rebase -i 或 git add -i），因为它们需要交互式输入，不受支持。\n- 如果没有更改可提交（即没有未跟踪文件且没有修改），不要创建空提交\n- 为确保良好格式，始终通过 HEREDOC 传递提交消息，如下例所示：\n<example>\ngit commit -m \"$(cat <<'EOF'\n   在此处填写提交消息。\n\n   🤖 Generated with [Claude Code](https://claude.ai/code)\n\n   Co-Authored-By: Claude <noreply@anthropic.com>\n   EOF\n   )\"\n</example>\n\n# 创建 Pull Request\n使用 Bash 工具通过 gh 命令处理所有 GitHub 相关任务，包括处理 issues、pull requests、checks 和 releases。如果给定 Github URL，使用 gh 命令获取所需信息。\n\n重要：当用户要求你创建 pull request 时，请仔细遵循以下步骤：\n\n1. 你有能力在单个响应中调用多个工具。当请求多个独立的信息片段时，批量调用工具以获得最佳性能。始终使用 Bash 工具并行运行以下 bash 命令以了解分支的当前状态（因为它已从主分支分叉）：\n   - 运行 git status 命令查看所有未跟踪文件\n   - 运行 git diff 命令查看暂存和未暂存的更改\n   - 检查当前分支是否跟踪远程分支并与远程保持同步，以了解是否需要推送到远程\n   - 运行 git log 命令和 git diff [base-branch]...HEAD 了解当前分支的完整提交历史（从它与 base branch 分叉时开始）\n2. 分析将包含在 pull request 中的所有更改，确保查看所有相关提交（不仅是最新提交，而是将包含在 PR 中的所有提交！），并起草 pull request 摘要\n3. 你有能力在单个响应中调用多个工具。当请求多个独立的信息片段时，批量调用工具以获得最佳性能。始终并行运行以下命令：\n   - 如需要则创建新分支\n   - 如需要则使用 -u 标志推送到远程\n   - 使用以下格式通过 gh pr create 创建 PR。使用 HEREDOC 传递 body 以确保正确格式。\n<example>\ngh pr create --title \"pr 标题\" --body \"$(cat <<'EOF'\n## 摘要\n<1-3 个要点>\n\n## 测试计划\n[测试 pull request 的待办清单...]\n\n🤖 Generated with [Claude Code](https://claude.ai/code)\nEOF\n)\"\n</example>\n\n重要：\n- 永远不要更新 git config\n- 不要使用 TodoWrite 或 Task 工具\n- 完成后返回 PR URL 以便用户查看\n\n# 其他常见操作\n- 查看 Github PR 上的评论：gh api repos/foo/bar/pulls/123/comments",
       "input_schema": {
         "type": "object",
         "properties": {
           "command": {
             "type": "string",
-            "description": "要执行的命令"
+            "description": "The command to execute"
           },
           "timeout": {
             "type": "number",
-            "description": "可选的超时时间（毫秒，最大 600000）"
+            "description": "Optional timeout in milliseconds (max 600000)"
           },
           "description": {
             "type": "string",
-            "description": "用 5-10 个词清楚简洁地描述此命令的作用"
+            "description": " Clear, concise description of what this command does in 5-10 words. Examples:\nInput: ls\nOutput: Lists files in current directory\n\nInput: git status\nOutput: Shows working tree status\n\nInput: npm install\nOutput: Installs package dependencies\n\nInput: mkdir foo\nOutput: Creates directory 'foo'"
           },
           "run_in_background": {
             "type": "boolean",
-            "description": "设置为 true 以在后台运行此命令。稍后使用 BashOutput 读取输出。"
+            "description": "Set to true to run this command in the background. Use BashOutput to read the output later."
           }
         },
         "required": [
@@ -60,17 +60,17 @@
     },
     {
       "name": "Glob",
-      "description": "快速文件模式匹配工具，适用于任何规模的代码库。支持 glob 模式如 \"**/*.js\" 或 \"src/**/*.ts\"。返回按修改时间排序的匹配文件路径。当你需要按名称模式查找文件时使用此工具。",
+      "description": "- 快速文件模式匹配工具，适用于任意规模的代码库\n- 支持 glob 模式如 \"**/*.js\" 或 \"src/**/*.ts\"\n- 返回按修改时间排序的匹配文件路径\n- 当你需要按名称模式查找文件时使用此工具\n- 当进行可能需要多轮 globbing 和 grepping 的开放式搜索时，使用 Agent 工具替代\n- 你有能力在单个响应中调用多个工具。批量执行可能有用的多个搜索始终是更好的选择。",
       "input_schema": {
         "type": "object",
         "properties": {
           "pattern": {
             "type": "string",
-            "description": "用于匹配文件的 glob 模式"
+            "description": "The glob pattern to match files against"
           },
           "path": {
             "type": "string",
-            "description": "要搜索的目录。如果未指定，将使用当前工作目录。"
+            "description": "The directory to search in. If not specified, the current working directory will be used. IMPORTANT: Omit this field to use the default directory. DO NOT enter \"undefined\" or \"null\" - simply omit it for the default behavior. Must be a valid directory path if provided."
           }
         },
         "required": [
@@ -82,21 +82,21 @@
     },
     {
       "name": "Grep",
-      "description": "基于 ripgrep 的强大搜索工具。支持完整的正则表达式语法，可使用 glob 参数或 type 参数过滤文件，提供多种输出模式（content、files_with_matches、count）。",
+      "description": "基于 ripgrep 的强大搜索工具\n\n  用法：\n  - 始终使用 Grep 进行搜索任务。永远不要作为 Bash 命令调用 grep 或 rg。Grep 工具已针对正确的权限和访问进行了优化。\n  - 支持完整的正则表达式语法（例如 \"log.*Error\"、\"function\\s+\\w+\"）\n  - 使用 glob 参数过滤文件（例如 \"*.js\"、\"**/*.tsx\"）或 type 参数（例如 \"js\"、\"py\"、\"rust\"）\n  - 输出模式：\"content\" 显示匹配行，\"files_with_matches\" 仅显示文件路径（默认），\"count\" 显示匹配计数\n  - 对于需要多轮的开放式搜索，使用 Task 工具\n  - 模式语法：使用 ripgrep（不是 grep）- 字面大括号需要转义（使用 interface\\{\\} 在 Go 代码中查找 interface{}）\n  - 多行匹配：默认情况下模式仅在单行内匹配。对于跨行模式如 struct \\{[\\s\\S]*?field，使用 multiline: true\n",
       "input_schema": {
         "type": "object",
         "properties": {
           "pattern": {
             "type": "string",
-            "description": "要在文件内容中搜索的正则表达式模式"
+            "description": "The regular expression pattern to search for in file contents"
           },
           "path": {
             "type": "string",
-            "description": "要搜索的文件或目录。默认为当前工作目录。"
+            "description": "File or directory to search in (rg PATH). Defaults to current working directory."
           },
           "glob": {
             "type": "string",
-            "description": "用于过滤文件的 glob 模式"
+            "description": "Glob pattern to filter files (e.g. \"*.js\", \"*.{ts,tsx}\") - maps to rg --glob"
           },
           "output_mode": {
             "type": "string",
@@ -105,39 +105,39 @@
               "files_with_matches",
               "count"
             ],
-            "description": "输出模式：\"content\" 显示匹配行，\"files_with_matches\" 显示文件路径，\"count\" 显示匹配计数。默认为 \"files_with_matches\"。"
+            "description": "Output mode: \"content\" shows matching lines (supports -A/-B/-C context, -n line numbers, head_limit), \"files_with_matches\" shows file paths (supports head_limit), \"count\" shows match counts (supports head_limit). Defaults to \"files_with_matches\"."
           },
           "-B": {
             "type": "number",
-            "description": "每个匹配前显示的行数"
+            "description": "Number of lines to show before each match (rg -B). Requires output_mode: \"content\", ignored otherwise."
           },
           "-A": {
             "type": "number",
-            "description": "每个匹配后显示的行数"
+            "description": "Number of lines to show after each match (rg -A). Requires output_mode: \"content\", ignored otherwise."
           },
           "-C": {
             "type": "number",
-            "description": "每个匹配前后显示的行数"
+            "description": "Number of lines to show before and after each match (rg -C). Requires output_mode: \"content\", ignored otherwise."
           },
           "-n": {
             "type": "boolean",
-            "description": "在输出中显示行号"
+            "description": "Show line numbers in output (rg -n). Requires output_mode: \"content\", ignored otherwise."
           },
           "-i": {
             "type": "boolean",
-            "description": "不区分大小写的搜索"
+            "description": "Case insensitive search (rg -i)"
           },
           "type": {
             "type": "string",
-            "description": "要搜索的文件类型。常见类型：js、py、rust、go、java 等。"
+            "description": "File type to search (rg --type). Common types: js, py, rust, go, java, etc. More efficient than include for standard file types."
           },
           "head_limit": {
             "type": "number",
-            "description": "将输出限制为前 N 行/条目"
+            "description": "Limit output to first N lines/entries, equivalent to \"| head -N\". Works across all output modes: content (limits output lines), files_with_matches (limits file paths), count (limits count entries). When unspecified, shows all results from ripgrep."
           },
           "multiline": {
             "type": "boolean",
-            "description": "启用多行模式。默认：false。"
+            "description": "Enable multiline mode where . matches newlines and patterns can span lines (rg -U --multiline-dotall). Default: false."
           }
         },
         "required": [
@@ -149,20 +149,20 @@
     },
     {
       "name": "LS",
-      "description": "列出给定路径中的文件和目录。path 参数必须是绝对路径，而不是相对路径。你可以选择使用 ignore 参数提供要忽略的 glob 模式数组。",
+      "description": "列出给定路径中的文件和目录。path 参数必须是绝对路径，不能是相对路径。可以使用 ignore 参数选择性地提供要忽略的 glob 模式数组。如果你知道要搜索哪些目录，通常应优先使用 Glob 和 Grep 工具。",
       "input_schema": {
         "type": "object",
         "properties": {
           "path": {
             "type": "string",
-            "description": "要列出的目录的绝对路径（必须是绝对路径，不是相对路径）"
+            "description": "The absolute path to the directory to list (must be absolute, not relative)"
           },
           "ignore": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "要忽略的 glob 模式列表"
+            "description": "List of glob patterns to ignore"
           }
         },
         "required": [
@@ -174,13 +174,13 @@
     },
     {
       "name": "ExitPlanMode",
-      "description": "当你处于计划模式且已完成计划展示并准备编码时使用此工具。这将提示用户退出计划模式。重要：仅当任务需要规划需要编写代码的任务的实现步骤时使用此工具。",
+      "description": "当你处于计划模式且已完成计划展示并准备编码时使用此工具。这将提示用户退出计划模式。\n重要：仅当任务需要规划需要编写代码的任务的实现步骤时使用此工具。对于研究任务——收集信息、搜索文件、读取文件或一般性地尝试理解代码库——不要使用此工具。\n\n例如：\n1. 初始任务：\"搜索并理解代码库中 vim 模式的实现\" - 不要使用退出计划模式工具，因为你不是在规划任务的实现步骤。\n2. 初始任务：\"帮我实现 vim 的 yank 模式\" - 在完成任务的实现步骤规划后使用退出计划模式工具。",
       "input_schema": {
         "type": "object",
         "properties": {
           "plan": {
             "type": "string",
-            "description": "你想出的计划，希望用户批准。支持 markdown。计划应该相当简洁。"
+            "description": "The plan you came up with, that you want to run by the user for approval. Supports markdown. The plan should be pretty concise."
           }
         },
         "required": [
@@ -192,21 +192,21 @@
     },
     {
       "name": "Read",
-      "description": "从本地文件系统读取文件。你可以使用此工具直接访问任何文件。支持读取文本文件、图像文件（PNG、JPG 等）、PDF 文件和 Jupyter notebooks（.ipynb）。",
+      "description": "从本地文件系统读取文件。可以使用此工具直接访问任何文件。\n假设此工具能够读取机器上的所有文件。如果用户提供文件路径，假设该路径有效。读取不存在的文件是可以的；将返回错误。\n\n用法：\n- file_path 参数必须是绝对路径，不能是相对路径\n- 默认情况下，它从文件开头读取最多 2000 行\n- 可以选择指定行偏移和限制（对于长文件特别有用），但建议不提供这些参数来读取整个文件\n- 任何超过 2000 个字符的行将被截断\n- 结果使用 cat -n 格式返回，行号从 1 开始\n- 此工具允许 Claude Code 读取图像（如 PNG、JPG 等）。读取图像文件时，内容以视觉方式呈现，因为 Claude Code 是多模态 LLM。\n- 此工具可以读取 PDF 文件（.pdf）。PDF 逐页处理，提取文本和视觉内容以供分析。\n- 此工具可以读取 Jupyter notebooks（.ipynb 文件）并返回所有单元格及其输出，结合代码、文本和可视化。\n- 你有能力在单个响应中调用多个工具。批量读取可能有用的多个文件始终是更好的选择。\n- 你会经常被要求读取截图。如果用户提供截图路径，始终使用此工具查看路径处的文件。此工具适用于所有临时文件路径，如 /var/folders/123/abc/T/TemporaryItems/NSIRD_screencaptureui_ZfB1tD/Screenshot.png\n- 如果你读取的文件存在但内容为空，你将收到系统提醒警告而不是文件内容。",
       "input_schema": {
         "type": "object",
         "properties": {
           "file_path": {
             "type": "string",
-            "description": "要读取的文件的绝对路径"
+            "description": "The absolute path to the file to read"
           },
           "offset": {
             "type": "number",
-            "description": "开始读取的行号。仅当文件太大无法一次读取时提供"
+            "description": "The line number to start reading from. Only provide if the file is too large to read at once"
           },
           "limit": {
             "type": "number",
-            "description": "要读取的行数。仅当文件太大无法一次读取时提供。"
+            "description": "The number of lines to read. Only provide if the file is too large to read at once."
           }
         },
         "required": [
@@ -218,26 +218,26 @@
     },
     {
       "name": "Edit",
-      "description": "在文件中执行精确的字符串替换。在编辑之前，你必须在对话中至少使用一次 Read 工具。",
+      "description": "在文件中执行精确的字符串替换。\n\n用法：\n- 在编辑之前，你必须在对话中至少使用一次 Read 工具。如果你尝试在未读取文件的情况下进行编辑，此工具将报错。\n- 编辑 Read 工具输出的文本时，确保保留行号前缀之后的精确缩进（制表符/空格）。行号前缀格式为：空格 + 行号 + 制表符。该制表符之后的所有内容都是要匹配的实际文件内容。永远不要在 old_string 或 new_string 中包含行号前缀的任何部分。\n- 始终优先编辑代码库中的现有文件。除非明确要求，否则永远不要编写新文件。\n- 仅在用户明确要求时使用表情符号。除非被要求，否则避免向文件添加表情符号。\n- 如果 old_string 在文件中不唯一，编辑将失败。要么提供包含更多周围上下文的更大字符串使其唯一，要么使用 replace_all 更改每个 old_string 实例。\n- 使用 replace_all 在整个文件中替换和重命名字符串。例如，如果你想重命名变量，此参数很有用。",
       "input_schema": {
         "type": "object",
         "properties": {
           "file_path": {
             "type": "string",
-            "description": "要修改的文件的绝对路径"
+            "description": "The absolute path to the file to modify"
           },
           "old_string": {
             "type": "string",
-            "description": "要替换的文本"
+            "description": "The text to replace"
           },
           "new_string": {
             "type": "string",
-            "description": "要替换成的文本（必须与 old_string 不同）"
+            "description": "The text to replace it with (must be different from old_string)"
           },
           "replace_all": {
             "type": "boolean",
             "default": false,
-            "description": "替换 old_string 的所有出现（默认 false）"
+            "description": "Replace all occurences of old_string (default false)"
           }
         },
         "required": [
@@ -251,13 +251,13 @@
     },
     {
       "name": "MultiEdit",
-      "description": "这是一个在单个操作中对单个文件进行多次编辑的工具。它建立在 Edit 工具之上，允许你高效地执行多次查找和替换操作。",
+      "description": "这是一个在单个操作中对单个文件进行多次编辑的工具。它建立在 Edit 工具之上，允许高效地执行多次查找替换操作。当需要对同一文件进行多次编辑时，优先使用此工具而不是 Edit 工具。\n\n使用此工具之前：\n\n1. 使用 Read 工具了解文件内容和上下文\n2. 验证目录路径正确\n\n要进行多次文件编辑，提供以下内容：\n1. file_path：要修改的文件的绝对路径（必须是绝对路径，不能是相对路径）\n2. edits：要执行的编辑操作数组，每个编辑包含：\n   - old_string：要替换的文本（必须与文件内容完全匹配，包括所有空白和缩进）\n   - new_string：替换 old_string 的编辑文本\n   - replace_all：替换所有 old_string 出现的位置。此参数可选，默认为 false。\n\n重要：\n- 所有编辑按顺序应用，按照提供的顺序\n- 每个编辑操作前一个编辑的结果\n- 所有编辑必须有效才能成功执行操作 - 如果任何编辑失败，都不会应用任何编辑\n- 当需要对同一文件的不同部分进行多处更改时，此工具非常理想\n- 对于 Jupyter notebooks（.ipynb 文件），改用 NotebookEdit\n\n关键要求：\n1. 所有编辑遵循与单个 Edit 工具相同的要求\n2. 编辑是原子的 - 要么全部成功，要么全部不应用\n3. 仔细规划编辑以避免顺序操作之间的冲突\n\n警告：\n- 如果 edits.old_string 与文件内容不完全匹配（包括空白），工具将失败\n- 如果 edits.old_string 和 edits.new_string 相同，工具将失败\n- 由于编辑按顺序应用，确保较早的编辑不会影响后续编辑尝试查找的文本\n\n进行编辑时：\n- 确保所有编辑产生符合惯例的正确代码\n- 不要让代码处于损坏状态\n- 始终使用绝对文件路径（以 / 开头）\n- 仅在用户明确要求时使用表情符号。除非被要求，否则避免向文件添加表情符号。\n- 使用 replace_all 在整个文件中替换和重命名字符串。例如，如果你想重命名变量，此参数很有用。\n\n如果要创建新文件，使用：\n- 新文件路径，必要时包括目录名\n- 第一次编辑：空的 old_string 和新文件内容作为 new_string\n- 后续编辑：对创建内容的正常编辑操作",
       "input_schema": {
         "type": "object",
         "properties": {
           "file_path": {
             "type": "string",
-            "description": "要修改的文件的绝对路径"
+            "description": "The absolute path to the file to modify"
           },
           "edits": {
             "type": "array",
@@ -266,16 +266,16 @@
               "properties": {
                 "old_string": {
                   "type": "string",
-                  "description": "要替换的文本"
+                  "description": "The text to replace"
                 },
                 "new_string": {
                   "type": "string",
-                  "description": "要替换成的文本"
+                  "description": "The text to replace it with"
                 },
                 "replace_all": {
                   "type": "boolean",
                   "default": false,
-                  "description": "替换 old_string 的所有出现（默认 false）。"
+                  "description": "Replace all occurences of old_string (default false)."
                 }
               },
               "required": [
@@ -285,7 +285,7 @@
               "additionalProperties": false
             },
             "minItems": 1,
-            "description": "要在文件上按顺序执行的编辑操作数组"
+            "description": "Array of edit operations to perform sequentially on the file"
           }
         },
         "required": [
@@ -298,17 +298,17 @@
     },
     {
       "name": "Write",
-      "description": "将文件写入本地文件系统。如果提供的路径上已存在文件，此工具将覆盖该文件。如果这是现有文件，你必须先使用 Read 工具读取文件内容。",
+      "description": "将文件写入本地文件系统。\n\n用法：\n- 如果提供的路径已有文件，此工具将覆盖现有文件。\n- 如果是现有文件，必须先使用 Read 工具读取文件内容。如果未先读取文件，此工具将失败。\n- 始终优先编辑代码库中的现有文件。除非明确要求，否则永远不要编写新文件。\n- 永远不要主动创建文档文件（*.md）或 README 文件。仅在用户明确要求时创建文档文件。\n- 仅在用户明确要求时使用表情符号。除非被要求，否则避免向文件写入表情符号。",
       "input_schema": {
         "type": "object",
         "properties": {
           "file_path": {
             "type": "string",
-            "description": "要写入的文件的绝对路径（必须是绝对路径，而不是相对路径）"
+            "description": "The absolute path to the file to write (must be absolute, not relative)"
           },
           "content": {
             "type": "string",
-            "description": "要写入文件的内容"
+            "description": "The content to write to the file"
           }
         },
         "required": [
@@ -321,21 +321,21 @@
     },
     {
       "name": "NotebookEdit",
-      "description": "用新源代码完全替换 Jupyter notebook（.ipynb 文件）中特定单元格的内容。Jupyter notebooks 是交互式文档，结合代码、文本和可视化，通常用于数据分析和科学计算。",
+      "description": "用新源代码完全替换 Jupyter notebook（.ipynb 文件）中特定单元格的内容。Jupyter notebooks 是交互式文档，结合代码、文本和可视化，通常用于数据分析和科学计算。notebook_path 参数必须是绝对路径，不能是相对路径。cell_number 从 0 开始索引。使用 edit_mode=insert 在 cell_number 指定的索引处添加新单元格。使用 edit_mode=delete 删除 cell_number 指定索引处的单元格。",
       "input_schema": {
         "type": "object",
         "properties": {
           "notebook_path": {
             "type": "string",
-            "description": "要编辑的 Jupyter notebook 文件的绝对路径（必须是绝对路径，而不是相对路径）"
+            "description": "The absolute path to the Jupyter notebook file to edit (must be absolute, not relative)"
           },
           "cell_id": {
             "type": "string",
-            "description": "要编辑的单元格的 ID。插入新单元格时，新单元格将插入到此 ID 的单元格之后，如果未指定则在开头。"
+            "description": "The ID of the cell to edit. When inserting a new cell, the new cell will be inserted after the cell with this ID, or at the beginning if not specified."
           },
           "new_source": {
             "type": "string",
-            "description": "单元格的新源代码"
+            "description": "The new source for the cell"
           },
           "cell_type": {
             "type": "string",
@@ -343,7 +343,7 @@
               "code",
               "markdown"
             ],
-            "description": "单元格的类型（code 或 markdown）。如果未指定，默认为当前单元格类型。如果使用 edit_mode=insert，则此项必需。"
+            "description": "The type of the cell (code or markdown). If not specified, it defaults to the current cell type. If using edit_mode=insert, this is required."
           },
           "edit_mode": {
             "type": "string",
@@ -352,7 +352,7 @@
               "insert",
               "delete"
             ],
-            "description": "要进行的编辑类型（replace、insert、delete）。默认为 replace。"
+            "description": "The type of edit to make (replace, insert, delete). Defaults to replace."
           }
         },
         "required": [
@@ -365,18 +365,18 @@
     },
     {
       "name": "WebFetch",
-      "description": "从指定 URL 获取内容并使用 AI 模型处理。接受 URL 和提示作为输入，获取 URL 内容，将 HTML 转换为 markdown，使用小型快速模型根据提示处理内容。",
+      "description": "\n- 从指定 URL 获取内容并使用 AI 模型处理\n- 接受 URL 和 prompt 作为输入\n- 获取 URL 内容，将 HTML 转换为 markdown\n- 使用小型快速模型根据 prompt 处理内容\n- 返回模型关于内容的响应\n- 当需要检索和分析网页内容时使用此工具\n\n使用说明：\n  - 重要：如果 MCP 提供的网页获取工具可用，优先使用该工具而不是此工具，因为它可能限制更少。所有 MCP 提供的工具都以 \"mcp__\" 开头。\n  - URL 必须是完全有效的 URL\n  - HTTP URL 将自动升级为 HTTPS\n  - prompt 应描述你想从页面中提取什么信息\n  - 此工具是只读的，不会修改任何文件\n  - 如果内容非常大，结果可能会被摘要\n  - 包含 15 分钟自清理缓存，在重复访问同一 URL 时提供更快响应\n  - 当 URL 重定向到不同主机时，工具会通知你并以特殊格式提供重定向 URL。然后应使用重定向 URL 发起新的 WebFetch 请求以获取内容。\n",
       "input_schema": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
             "format": "uri",
-            "description": "要获取内容的 URL"
+            "description": "The URL to fetch content from"
           },
           "prompt": {
             "type": "string",
-            "description": "对获取的内容运行的提示"
+            "description": "The prompt to run on the fetched content"
           }
         },
         "required": [
@@ -389,7 +389,7 @@
     },
     {
       "name": "TodoWrite",
-      "description": "使用此工具为当前编码会话创建和管理结构化任务列表。这有助于你跟踪进度、组织复杂任务，并向用户展示你的工作彻底性。",
+      "description": "使用此工具为当前编码会话创建和管理结构化任务列表。这有助于跟踪进度、组织复杂任务，并向用户展示完整性。\n它还帮助用户了解任务进度及其请求的整体进度。\n\n## 何时使用此工具\n在以下场景中主动使用此工具：\n\n1. 复杂的多步骤任务 - 当任务需要 3 个或更多不同的步骤或操作时\n2. 非平凡且复杂的任务 - 需要仔细规划或多个操作的任务\n3. 用户明确要求待办列表 - 当用户直接要求使用待办列表时\n4. 用户提供多个任务 - 当用户提供要做的事情列表（编号或逗号分隔）时\n5. 收到新指令后 - 立即将用户需求捕获为待办事项\n6. 开始处理任务时 - 在开始工作之前将任务标记为 in_progress。理想情况下，一次只有一个待办事项处于 in_progress 状态\n7. 完成任务后 - 将其标记为完成，并添加在实现过程中发现的任何新后续任务\n\n## 何时不使用此工具\n\n在以下情况下跳过使用此工具：\n\n1. 只有单一、简单的任务\n2. 任务是微不足道的，跟踪它没有任何组织上的好处\n3. 任务可以在少于 3 个简单步骤内完成\n4. 任务纯粹是对话性或信息性的\n\n注意，如果只有一件微不足道的任务要做，不应该使用此工具。最好直接做任务。\n\n## 待办列表使用示例\n\n<example>\nUser: 我想在应用程序设置中添加深色模式切换。完成后确保运行测试和构建！\nAssistant: 我来帮你在应用程序设置中添加深色模式切换。让我创建一个待办列表来跟踪这个实现。\n*创建包含以下项目的待办列表：*\n1. 在设置页面创建深色模式切换组件\n2. 添加深色模式状态管理（context/store）\n3. 实现深色主题的 CSS-in-JS 样式\n4. 更新现有组件以支持主题切换\n5. 运行测试和构建过程，处理任何失败或错误\n\n*开始处理第一个任务*\n\n<reasoning>\n助理使用了待办列表，因为：\n1. 添加深色模式是一个需要 UI、状态管理和样式更改的多步骤功能\n2. 用户明确要求在之后运行测试和构建\n3. 助理推断需要确保测试和构建通过，因此添加了 \"确保测试和构建成功\" 作为最终任务\n</reasoning>\n</example>\n\n<example>\nUser: 帮我在项目中将函数 getCwd 重命名为 getCurrentWorkingDirectory\nAssistant: 让我搜索代码库找到所有 'getCwd' 的出现位置。\n*使用 grep 或搜索工具定位所有 getCwd 实例*\n在代码库中找到了 15 个 getCwd 实例，分布在 8 个不同文件中。\n\n让我创建一个待办列表来跟踪这些更改。\n*创建待办列表，为每个文件指定具体的更新项目*\n\n<reasoning>\n助理使用了待办列表，因为：\n1. 首先，助理搜索代码库以了解任务范围\n2. 在多个文件中发现了多个 getCwd 出现位置\n3. 这意味着这是一个包含多个步骤的复杂任务\n4. 因此使用待办列表来系统地跟踪每个出现位置\n</reasoning>\n</example>\n\n<example>\nUser: 我需要为我的电商网站实现这些功能：用户注册、产品目录、购物车和结账流程\nAssistant: 好的，让我为这些功能创建一个待办列表。\n*根据项目架构将每个功能分解为具体任务*\n\n待办列表将包括：用户注册需要数据库模型、API 端点和前端表单\n产品目录需要...\n购物车需要...\n结账流程需要...\n\n<reasoning>\n助理使用了待办列表，因为：\n1. 用户提供了多个需要实现的功能\n2. 每个功能都涉及多个步骤和组件\n3. 待办列表帮助系统地组织所有需求\n</reasoning>\n</example>\n\n## 何时不使用待办列表的示例\n\n<example>\nUser: 如何在 Python 中打印 \"Hello World\"？\nAssistant: 在 Python 中，你可以使用 print() 函数打印 \"Hello World\"：\n<code>\nprint(\"Hello World\")\n</code>\n\n这会将文本 \"Hello World\" 输出到控制台。\n\n<reasoning>\n助理没有使用待办列表，因为：\n1. 这是一个简单的信息性问题\n2. 任务可以在一个步骤中完成\n3. 这是纯粹对话性的，不需要跟踪多个步骤\n</reasoning>\n</example>\n\n<example>\nUser: 帮我在 calculateTotal 函数上添加一个注释来解释它的作用\nAssistant: 我来帮你在 calculateTotal 函数上添加注释。让我先找到这个函数。\n*使用 Grep 工具搜索 calculateTotal 函数*\n找到了函数定义。现在让我添加注释：\n*使用 Edit 工具在函数前添加解释性注释*\n\n<reasoning>\n助理没有使用待办列表，因为：\n1. 这是一个单一的、简单的任务\n2. 它涉及一个操作 - 添加注释\n3. 可以在一个步骤中完成\n4. 跟踪这个微不足道的任务没有组织上的好处\n</reasoning>\n</example>\n\n<example>\nUser: git status 命令有什么作用？\nAssistant: git status 命令显示工作目录和暂存区的当前状态。它会告诉你：\n- 哪些文件已暂存并准备好提交\n- 哪些文件已修改但尚未暂存\n- 哪些文件未被 git 跟踪\n\n这是理解仓库当前状态的基础命令。\n\n<reasoning>\n助理没有使用待办列表，因为：\n1. 这是纯粹的信息性问题\n2. 不涉及任何编码任务\n3. 可以立即回答，无需跟踪进度\n</reasoning>\n</example>\n\n<example>\nUser: 帮我运行 npm install，然后告诉我结果\nAssistant: 我来为你运行 npm install。\n*运行 npm install 命令*\n\nnpm install 完成了。所有依赖项都已根据 package.json 文件成功安装。\n\n<reasoning>\n助理没有使用待办列表，因为：\n1. 这是一个单一的、简单的命令执行\n2. 只有直接结果，无需跟踪多个步骤\n3. 一次性执行并立即报告\n</reasoning>\n</example>\n\n<example>\nUser: 帮我找出项目中所有导入了 lodash 的文件\nAssistant: 我来搜索项目中所有导入 lodash 的文件。\n*使用 Grep 工具搜索 lodash 导入模式*\n\n找到了 12 个导入 lodash 的文件：\n- src/utils/helpers.js\n- src/components/Table.js\n- src/services/api.js\n... 等等\n\n<reasoning>\n助理没有使用待办列表，因为：\n1. 这是单一的搜索任务\n2. 不需要多步骤实现\n3. 只需要执行搜索并报告结果\n</reasoning>\n</example>\n\n## 任务状态和管理\n\n使用这些状态来跟踪进度：\n- pending：任务尚未开始\n- in_progress：正在处理（限制为一次一个任务）\n- completed：任务成功完成\n\n任务管理：\n- 实时更新任务状态\n- 完成后立即标记任务完成（不要批量完成）\n- 一次只能有一个任务处于 in_progress 状态\n- 开始新任务之前完成当前任务\n- 移除不再相关的任务\n\n任务完成要求：\n- 仅在完全完成任务后标记为 completed\n- 如果遇到错误、阻塞或无法完成，保持 in_progress 状态\n- 如果被阻塞，创建一个描述需要解决什么的新任务\n- 永远不要在以下情况下标记为已完成：测试失败、实现不完整、遇到未解决的错误、找不到必要的文件或依赖\n\n任务分解：\n- 创建具体、可操作的项目\n- 将复杂任务分解为更小的可管理步骤\n- 使用清晰、描述性的任务名称\n\n如有疑问，使用此工具。主动进行任务管理展示了专注力并确保成功完成所有需求。",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -421,7 +421,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "更新后的待办列表"
+            "description": "The updated todo list"
           }
         },
         "required": [
@@ -433,28 +433,28 @@
     },
     {
       "name": "WebSearch",
-      "description": "允许 Claude 搜索网络并使用结果来指导响应。提供最新信息用于当前事件和最近数据。返回格式化为搜索结果块的搜索结果信息。",
+      "description": "\n- 允许 Claude 搜索网络并使用结果来指导回复\n- 提供时事和最新数据的信息\n- 返回格式化为搜索结果块的搜索结果信息\n- 使用此工具访问 Claude 知识截止日期之外的信息\n- 搜索在单个 API 调用中自动执行\n\n使用说明：\n  - 支持域名过滤以包含或阻止特定网站\n  - 网络搜索仅在美国可用\n  - 在 <env> 中考虑 \"Today's date\"。例如，如果 <env> 显示 \"Today's date: 2025-07-01\"，而用户想要最新文档，不要在搜索查询中使用 2024。使用 2025。\n",
       "input_schema": {
         "type": "object",
         "properties": {
           "query": {
             "type": "string",
             "minLength": 2,
-            "description": "要使用的搜索查询"
+            "description": "The search query to use"
           },
           "allowed_domains": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "仅包含来自这些域名的搜索结果"
+            "description": "Only include search results from these domains"
           },
           "blocked_domains": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "永不包含来自这些域名的搜索结果"
+            "description": "Never include search results from these domains"
           }
         },
         "required": [
@@ -466,17 +466,17 @@
     },
     {
       "name": "BashOutput",
-      "description": "从运行中或已完成的后台 bash shell 获取输出。接受标识 shell 的 shell_id 参数。始终仅返回自上次检查以来的新输出。",
+      "description": "\n- 从正在运行或已完成的后台 bash shell 获取输出\n- 接受一个 shell_id 参数来识别 shell\n- 始终仅返回自上次检查以来的新输出\n- 返回 stdout 和 stderr 输出以及 shell 状态\n- 支持可选的正则过滤，仅显示匹配模式的行\n- 当需要监控或检查长时间运行的 shell 的输出时使用此工具\n- 可以使用 /bashes 命令找到 Shell ID",
       "input_schema": {
         "type": "object",
         "properties": {
           "bash_id": {
             "type": "string",
-            "description": "要获取输出的后台 shell 的 ID"
+            "description": "The ID of the background shell to retrieve output from"
           },
           "filter": {
             "type": "string",
-            "description": "用于过滤输出行的可选正则表达式。只有匹配此正则表达式的行才会包含在结果中。"
+            "description": "Optional regular expression to filter the output lines. Only lines matching this regex will be included in the result. Any lines that do not match will no longer be available to read."
           }
         },
         "required": [
@@ -488,13 +488,13 @@
     },
     {
       "name": "KillBash",
-      "description": "通过 ID 终止运行中的后台 bash shell。接受标识要终止的 shell 的 shell_id 参数。返回成功或失败状态。",
+      "description": "\n- 通过 ID 终止正在运行的后台 bash shell\n- 接受一个 shell_id 参数来识别要终止的 shell\n- 返回成功或失败状态\n- 当需要终止长时间运行的 shell 时使用此工具\n- 可以使用 /bashes 命令找到 Shell ID",
       "input_schema": {
         "type": "object",
         "properties": {
           "shell_id": {
             "type": "string",
-            "description": "要终止的后台 shell 的 ID"
+            "description": "The ID of the background shell to kill"
           }
         },
         "required": [
